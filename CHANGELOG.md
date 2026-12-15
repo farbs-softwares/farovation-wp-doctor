@@ -1,3 +1,12 @@
+## [1.0.1] — 2026-12-15
+
+### Added
+
+- Diagnostics page now shows a step-by-step remedy per issue (who, steps, exact commands, risk, rollback).
+- Per-event actions: Preview (dry-run) and Apply fix with nonce + capability checks (admin-post handlers).
+- OPcache findings now link to a concrete server-owner guide (opcache-increase).
+- FixGuide class centralizing human-readable remediation steps.
+
 # Farovation WP Doctor — CHANGELOG
 
 All notable changes to this project are documented here.
