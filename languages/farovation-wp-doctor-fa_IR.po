@@ -1,20 +1,682 @@
-# Copyright (C) 2026 Farovation
-# This file is distributed under the GPL-2.0-or-later license.
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: Farovation WP Doctor 1.0.0\n"
 "Report-Msgid-Bugs-To: https://farovation.com/plugins/farovation-wp-doctor\n"
-"Last-Translator: Farovation <wordpress@farovation.com>\n"
-"Language-Team: Persian (fa_IR) <wordpress@farovation.com>\n"
 "Language: fa_IR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Farovation WP Doctor\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "Farovation WP Doctor"
-msgstr "پزشک وردپرس فاروویشن"
+msgid "Farovation WP Doctor: 15 minutes"
+msgstr ""
+
+msgid "Farovation WP Doctor: hourly"
+msgstr ""
+
+msgid "Insufficient permissions."
+msgstr "دسترسی کافی ندارید."
+
+msgid "Event not found."
+msgstr "رویداد یافت نشد."
+
+msgid "WP Doctor"
+msgstr "پزشک وردپرس"
+
+msgid "Status"
+msgstr "وضعیت"
+
+msgid "Diagnostics"
+msgstr "تشخیص"
+
+msgid "Fixes"
+msgstr "اصلاحات"
+
+msgid "Services"
+msgstr "سرویس‌ها"
+
+msgid "Settings"
+msgstr "تنظیمات"
+
+msgid "Settings saved."
+msgstr "تنظیمات ذخیره شد."
+
+msgid "Suspicious request rate from a single client"
+msgstr ""
+
+msgid ""
+"A client made %1$s requests/min across %2$s distinct URLs with a %3$s "
+"percent 5xx ratio in 15 minutes."
+msgstr ""
+
+msgid "Compare pages are being crawled aggressively"
+msgstr ""
+
+msgid ""
+"%1$s /compare/ requests across %2$s product comparisons in 15 minutes. "
+"Compare pages are heavy and a prime abuse target."
+msgstr ""
+
+msgid "Product filter pages are being crawled repeatedly"
+msgstr ""
+
+msgid ""
+"%s filter/query-string product requests in 15 minutes suggest automated "
+"price scraping."
+msgstr ""
+
+msgid "XML-RPC is being flooded"
+msgstr ""
+
+msgid ""
+"%s XML-RPC requests from one client in 15 minutes — a common amplification "
+"or brute-force vector."
+msgstr ""
+
+msgid ""
+"Rate-limit xmlrpc.php per client; verify no plugin depends on XML-RPC before"
+" disabling."
+msgstr ""
+
+msgid ""
+"Adds a rate-limit rule scoped to this behavior class. Torob, Emalls, payment"
+" and REST store routes are always excluded."
+msgstr ""
+
+msgid "WP-Cron is disabled and no OS scheduler is detected"
+msgstr ""
+
+msgid ""
+"DISABLE_WP_CRON is true but no external scheduler appears to trigger wp-"
+"cron.php. Scheduled jobs (backups, emails, WooCommerce) will never run."
+msgstr ""
+
+msgid "WP-Cron is handled by an OS scheduler"
+msgstr ""
+
+msgid ""
+"WP-Cron is disabled in wp-config and an external scheduler is triggering it."
+" This is the recommended setup."
+msgstr ""
+
+msgid "Cron events are running late"
+msgstr ""
+
+msgid ""
+"%1$s cron event(s) are overdue; the oldest is %2$s minutes behind. Scheduled"
+" jobs may be failing or wp-cron may never fire."
+msgstr ""
+
+msgid "OS-level cron has not run recently"
+msgstr ""
+
+msgid ""
+"The real scheduler that should trigger wp-cron.php has not reported in over "
+"two days."
+msgstr ""
+
+msgid "Check your host crontab; the lock file may have been cleaned up."
+msgstr ""
+
+msgid "Fatal PHP error"
+msgstr ""
+
+msgid "PHP error"
+msgstr ""
+
+msgid "Recurring PHP warning"
+msgstr ""
+
+msgid "Undefined function/variable"
+msgstr ""
+
+msgid "PHP notice"
+msgstr ""
+
+msgid "Critical PHP failure"
+msgstr ""
+
+msgid ""
+"This error occurred %1$s times in the recent log (file %2$s, line %3$s)."
+msgstr ""
+
+msgid "Replace the undefined function with a guarded fallback and re-test."
+msgstr ""
+
+msgid ""
+"Fatal errors need code review; check the stated file and line for a missing "
+"dependency."
+msgstr ""
+
+msgid "PHP error log is not readable by WordPress"
+msgstr ""
+
+msgid ""
+"A debug.log file exists but WordPress cannot read it. Grant read access or "
+"centralize logs for the server agent."
+msgstr ""
+
+msgid "PHP version is below the supported minimum"
+msgstr ""
+
+msgid "The site is running PHP %s. WordPress recommends PHP 7.4 or newer."
+msgstr ""
+
+msgid ""
+"Coordinate a PHP upgrade with your host; verify payment plugins after the "
+"change."
+msgstr ""
+
+msgid "MySQL version is below the supported minimum"
+msgstr ""
+
+msgid ""
+"The database server is running MySQL %s. WordPress 6.4 requires MySQL 5.7+ "
+"or MariaDB 10.3+."
+msgstr ""
+
+msgid "WP_DEBUG is enabled on a live site"
+msgstr ""
+
+msgid ""
+"Debug mode is on, which may expose internal paths and slow down the site. "
+"Disable it in production."
+msgstr ""
+
+msgid "WP_DEBUG_DISPLAY is on"
+msgstr ""
+
+msgid ""
+"PHP errors are displayed to site visitors. Turn off WP_DEBUG_DISPLAY in "
+"production."
+msgstr ""
+
+msgid "wp_options autoload is bloated"
+msgstr ""
+
+msgid ""
+"Every page loads %s MB of autoloaded options. Values that do not need to "
+"load on every page should be autoload=false."
+msgstr ""
+
+msgid "Large number of post revisions"
+msgstr ""
+
+msgid ""
+"There are %s post revisions in the database. Cleaning them frees storage and"
+" speeds up queries."
+msgstr ""
+
+msgid "WPSweep or a database cleanup plugin can remove old revisions safely."
+msgstr ""
+
+msgid "Many expired transients are clogging wp_options"
+msgstr ""
+
+msgid ""
+"%1$s expired transients are still stored. Cleaning them reduces autoload and"
+" table size."
+msgstr ""
+
+msgid "Several administrator accounts exist"
+msgstr ""
+
+msgid ""
+"There are %s administrator accounts. Review them and remove access that is "
+"no longer needed."
+msgstr ""
+
+msgid "Site is served over plain HTTP"
+msgstr ""
+
+msgid ""
+"The WordPress address uses http://. Users and payment channels expect HTTPS."
+msgstr ""
+
+msgid ""
+"Install an SSL certificate and force HTTPS before enabling payment APIs."
+msgstr ""
+
+msgid "No .htaccess file found"
+msgstr ""
+
+msgid ""
+"WordPress typically creates .htaccess for permalinks on Apache/LiteSpeed. "
+"Not an issue on Nginx."
+msgstr ""
+
+msgid "Duplicate RewriteEngine directives in .htaccess"
+msgstr ""
+
+msgid ""
+"Multiple RewriteEngine On lines can cause unexpected redirect or breaking of"
+" rules. Consolidate to one block."
+msgstr ""
+
+msgid "WordPress rewrite block appears multiple times"
+msgstr ""
+
+msgid ""
+"There are multiple \"# BEGIN WordPress\" sections. Duplicate rules can cause"
+" odd 404s after permalink changes."
+msgstr ""
+
+msgid "Multiple cache marker blocks in .htaccess"
+msgstr ""
+
+msgid ""
+"Many cache blocks (LiteSpeed/W3TC/WP Super Cache) can conflict. Keep a "
+"single active caching layer."
+msgstr ""
+
+msgid "Possible rewrite loop in .htaccess"
+msgstr ""
+
+msgid ""
+"A catch-all rewrite to the same host is present. This pattern commonly "
+"causes endless redirects (ERR_TOO_MANY_REDIRECTS)."
+msgstr ""
+
+msgid "Search engines may be blocked in .htaccess"
+msgstr ""
+
+msgid ""
+"A User-Agent block for Googlebot/Bingbot with \"Deny from all\" appears. "
+"This hides the store from search engines."
+msgstr ""
+
+msgid "The REST API is blocked in .htaccess"
+msgstr ""
+
+msgid ""
+"Rules forcing 403 on all /wp-json requests break WooCommerce store API, AJAX"
+" plugins and payment callbacks."
+msgstr ""
+
+msgid "Protect specific routes; never block the whole namespace."
+msgstr ""
+
+msgid "Torob affiliate API appears blocked"
+msgstr ""
+
+msgid ""
+"A 403 rule targets the Torob/affiliate product API. These routes must remain"
+" reachable for valid partners."
+msgstr ""
+
+msgid "LiteSpeed cache rules in .htaccess on Apache"
+msgstr ""
+
+msgid ""
+"LiteSpeed cache directives are present but the server appears to be Apache "
+"(or LiteSpeed serving .htaccess compatibly). Incompatible rules can be "
+"ignored harmlessly or cause 500s."
+msgstr ""
+
+msgid ""
+"LiteSpeed may still run behind Apache-compatible .htaccess; verify with the "
+"host."
+msgstr ""
+
+msgid "OPcache is not enabled on this PHP"
+msgstr ""
+
+msgid ""
+"OPcache is not loaded. Enabling it typically yields a significant TTFB "
+"improvement for WordPress."
+msgstr ""
+
+msgid "OPcache memory is nearly exhausted"
+msgstr ""
+
+msgid ""
+"Only %1$s percent of the OPcache shared memory is free (%2$s wasted). Expect"
+" 5xx and constant re-compilation."
+msgstr ""
+
+msgid ""
+"Requires server admin confirmation; no PHP setting is changed from "
+"WordPress."
+msgstr ""
+
+msgid "OPcache hit rate is below 70 percent"
+msgstr ""
+
+msgid ""
+"OPcache hit rate is %1$s percent. Low hit rates force PHP to recompile files"
+" on many requests."
+msgstr ""
+
+msgid "OPcache misses are rising quickly"
+msgstr ""
+
+msgid ""
+"%s new OPcache misses since the last scan indicate either low memory or "
+"files changing constantly."
+msgstr ""
+
+msgid ""
+"Frequently rebuilt content (auto-updates, deploy pipelines) can cause this."
+msgstr ""
+
+msgid "OPcache was restarted out-of-memory"
+msgstr ""
+
+msgid ""
+"The OPcache allocation failed %s time(s) — the shared memory segment was "
+"reset, flushing all compiled files."
+msgstr ""
+
+msgid "OPcache restarted unexpectedly"
+msgstr ""
+
+msgid ""
+"OPcache was restarted %s time(s) since the last check (system or manual "
+"reset)."
+msgstr ""
+
+msgid "Regular restarts can come from deploy scripts calling opcache_reset()."
+msgstr ""
+
+msgid "Slow route: %1$s (avg %2$s ms)"
+msgstr ""
+
+msgid ""
+"This route averages %1$s ms across %2$s samples with ~%3$s DB queries, above"
+" the %4$s ms alert threshold."
+msgstr ""
+
+msgid ""
+"Profile the route with a local query monitor; check for uncached queries and"
+" heavy product loops."
+msgstr ""
+
+msgid "%2$s server errors on route %1$s"
+msgstr ""
+
+msgid ""
+"%1$s of %2$s sampled requests returned 5xx on this route (site-wide %3$s "
+"sampled requests)."
+msgstr ""
+
+msgid ""
+"Check the PHP error log for this route and verify the web server logs (5xx "
+"codes indicate fastcgi/pool issues)."
+msgstr ""
+
+msgid "PHP files found in uploads directory"
+msgstr ""
+
+msgid ""
+"Uploads should never contain executable PHP. Found %s PHP file(s). This is a"
+" common malware vector."
+msgstr ""
+
+msgid "%s is writable by the web server or world"
+msgstr ""
+
+msgid ""
+"%1$s has permissions %2$s. A compromise lets attackers inject code into core"
+" files."
+msgstr ""
+
+msgid "wp-admin directory is writable"
+msgstr ""
+
+msgid ""
+"The wp-admin directory should not be writable by the web server at runtime."
+msgstr ""
+
+msgid "Suspicious code pattern \"%s\" in wp-config.php"
+msgstr ""
+
+msgid ""
+"wp-config.php contains \"%s\" which is a common malware pattern. Review it "
+"carefully."
+msgstr ""
+
+msgid "REST API is disabled"
+msgstr ""
+
+msgid ""
+"The REST API is disabled site-wide. WooCommerce and many plugins depend on "
+"REST routes; disable only specific endpoints when needed."
+msgstr ""
+
+msgid "Block only the exact routes you need to lock down, not the whole API."
+msgstr ""
+
+msgid "XML-RPC is enabled"
+msgstr ""
+
+msgid ""
+"XML-RPC is available. It can be abused for brute force or pingback floods; "
+"verify no plugin depends on it before disabling."
+msgstr ""
+
+msgid ""
+"Checks active plugin dependencies first; no block if Jetpack or payments "
+"rely on it."
+msgstr ""
+
+msgid "File editing from wp-admin is enabled"
+msgstr ""
+
+msgid ""
+"Plugin and theme files can be edited from the dashboard. Disabling this "
+"reduces damage from a compromised admin."
+msgstr ""
+
+msgid "Torob (affiliate product aggregator)"
+msgstr "ترب (جمع‌کننده محصولات همکار)"
+
+msgid "Emalls (price comparison)"
+msgstr "ایمالز (مقایسه قیمت)"
+
+msgid "%s detected — kept unblocked"
+msgstr ""
+
+msgid ""
+"%1$s is identified on this site and its routes are excluded from bot "
+"blocking (%2$s)."
+msgstr ""
+
+msgid ""
+"These routes are protected and must never be blocked, even by bot rules."
+msgstr ""
+
+msgid "active with live request traffic"
+msgstr ""
+
+msgid "extraction plugin installed, no recent traffic"
+msgstr ""
+
+msgid "WooCommerce version is outdated"
+msgstr ""
+
+msgid ""
+"WooCommerce %s is installed. Update to the latest 9.x line to keep payment "
+"extensions secure."
+msgstr ""
+
+msgid "Action Scheduler has many failed tasks"
+msgstr ""
+
+msgid ""
+"%s scheduled actions have failed. Failed actions often stall emails, stock "
+"sync and payment retries."
+msgstr ""
+
+msgid ""
+"Never bulk-delete failed actions without inspecting them; some retries may "
+"be legitimate."
+msgstr ""
+
+msgid "Action Scheduler backlog is growing"
+msgstr ""
+
+msgid ""
+"%s actions are pending. A real OS cron must trigger the Action Scheduler, "
+"otherwise orders stall."
+msgstr ""
+
+msgid "Action Scheduler queue is stuck"
+msgstr ""
+
+msgid ""
+"The oldest pending action is %s hours overdue, meaning scheduled work is not"
+" running."
+msgstr ""
+
+msgid "Large number of pending (unpaid) orders"
+msgstr ""
+
+msgid ""
+"%s orders are stuck in pending status. This usually signals abandoned "
+"checkouts or a payment failure."
+msgstr ""
+
+msgid ""
+"Pending orders are safe to keep; review checkout completion rate and gateway"
+" logs."
+msgstr ""
+
+msgid "WooCommerce order storage status"
+msgstr ""
+
+msgid "High-Performance Order Storage (HPOS) is active."
+msgstr ""
+
+msgid ""
+"Orders use the legacy post-based storage. HPOS is recommended for large "
+"stores."
+msgstr ""
+
+msgid ""
+"HPOS migration must be tested with every payment plugin before switching."
+msgstr ""
+
+msgid "Order data is very large"
+msgstr ""
+
+msgid ""
+"Order-related tables consume about %s MB. Consider HPOS + archiving old "
+"orders for performance."
+msgstr ""
+
+msgid ""
+"Never delete orders; archive them in compliance with payment licensing "
+"rules."
+msgstr ""
+
+msgid "Payment gateways are active"
+msgstr ""
+
+msgid "%s payment gateway(s) are enabled for checkout."
+msgstr ""
+
+msgid "No payment gateway is enabled"
+msgstr ""
+
+msgid ""
+"The checkout will not be able to process payments because no gateway is "
+"enabled."
+msgstr ""
+
+msgid ""
+"This is informational — no gateway is ever enabled or disabled "
+"automatically."
+msgstr ""
+
+msgid "WooCommerce webhooks are configured"
+msgstr ""
+
+msgid ""
+"%s active webhook(s). Verify delivery logs if partner systems stop receiving"
+" events."
+msgstr ""
+
+msgid "Webhook secrets are never shown or emailed."
+msgstr ""
+
+msgid "Excellent — no open issues"
+msgstr ""
+
+msgid "Health score %1$d with %2$d critical and %3$d high issues open"
+msgstr ""
+
+msgid "Overall status"
+msgstr ""
+
+msgid "Open issues (critical/high/medium)"
+msgstr ""
+
+msgid "Events seen in last 24h by type"
+msgstr ""
+
+msgid "Sampled requests (24h)"
+msgstr ""
+
+msgid "Slow requests (24h)"
+msgstr ""
+
+msgid "Top expensive routes"
+msgstr ""
+
+msgid "Bot-like / XML-RPC requests"
+msgstr ""
+
+msgid "Torob/affiliate service"
+msgstr ""
+
+msgid "not detected this period"
+msgstr "در این بازه شناسایی نشده"
+
+msgid "active & protected"
+msgstr "فعال و محافظت‌شده"
+
+msgid "WooCommerce"
+msgstr ""
+
+msgid "active, Action Scheduler monitored"
+msgstr "فعال، زمان‌بند اکشن پایش می‌شود"
+
+msgid "not installed"
+msgstr "نصب نشده"
+
+msgid "5xx responses (24h)"
+msgstr ""
+
+msgid "OPcache"
+msgstr "OPcache"
+
+msgid "not available"
+msgstr ""
+
+msgid "Changes applied (24h)"
+msgstr ""
+
+msgid "Priority suggestion"
+msgstr ""
+
+msgid "No urgent issues"
+msgstr ""
+
+msgid "change(s)"
+msgstr ""
+
+msgid "none"
+msgstr ""
+
+msgid "No auto-fix"
+msgstr ""
+
+msgid "Available: %s (requires approval or auto-fix mode)"
+msgstr ""
+
+msgid "Warning"
+msgstr ""
 
 msgid "Severity"
 msgstr "شدت"
@@ -52,38 +714,661 @@ msgstr "شناسه بازگشت"
 msgid "Next check time"
 msgstr "زمان بررسی بعدی"
 
-msgid "Status"
-msgstr "وضعیت"
+msgid "[DAILY][%s] Farovation WP Doctor health report"
+msgstr ""
 
-msgid "Diagnostics"
-msgstr "تشخیص"
+msgid "[TEST] Farovation WP Doctor test email for %s"
+msgstr ""
 
-msgid "Fixes"
-msgstr "اصلاحات"
+msgid ""
+"This is a test email from Farovation WP Doctor. If you can read this, "
+"delivery works."
+msgstr ""
 
-msgid "Services"
-msgstr "سرویس‌ها"
+msgid ""
+"This email was generated automatically by Farovation WP Doctor. Do not "
+"reply."
+msgstr ""
+"این ایمیل به‌صورت خودکار توسط پزشک وردپرس فاروویشن تولید شده است. به آن پاسخ"
+" ندهید."
 
-msgid "Settings"
-msgstr "تنظیمات"
+msgid "Add real OS cron for wp-cron"
+msgstr "افزودن کرون واقعی سیستم‌عامل برای wp-cron"
 
-msgid "Save settings"
-msgstr "ذخیره تنظیمات"
+msgid ""
+"Configures an OS-level scheduler to trigger wp-cron.php every 5 minutes, "
+"enabling reliable background jobs."
+msgstr ""
+"یک زمان‌بند سطح سیستم‌عامل برای اجرای wp-cron.php هر ۵ دقیقه تنظیم می‌کند تا"
+" کارهای پس‌زمینه مطمئن شوند."
 
-msgid "Test email sent."
-msgstr "ایمیل تست ارسال شد."
+msgid "Would add cron line via server agent: %s"
+msgstr ""
+
+msgid "No server agent found. Instructions below, or add manually: %s"
+msgstr ""
+
+msgid "Real cron line has been added on the server."
+msgstr ""
+
+msgid "Server agent failed to add cron."
+msgstr ""
+
+msgid ""
+"WP-Cron is enabled via visits; real OS cron can be added manually on the "
+"server. No change made."
+msgstr ""
+
+msgid ""
+"Marked as handled. Add the crontab line on the server to complete the setup "
+"(see dry-run for the exact line)."
+msgstr ""
+
+msgid "Cron line removed via server agent."
+msgstr ""
+
+msgid "Server agent failed to remove cron."
+msgstr ""
+
+msgid "Cron marker cleared. Remove the crontab line manually if it was added."
+msgstr ""
+
+msgid "Server agent not executable from WordPress."
+msgstr ""
+
+msgid "Action not permitted by agent."
+msgstr ""
+
+msgid "Add bot rate-limit rule"
+msgstr "افزودن قانون محدودسازی ربات"
+
+msgid ""
+"Adds a per-client rate-limit rule to .htaccess scoped to a crawl pattern. "
+"Payment and partner API routes are always excluded."
+msgstr ""
+"قانون محدودسازی هر کلاینت به .htaccess برای الگوی خزش اضافه می‌کند. مسیرهای "
+"پرداخت و API شریک همیشه مستثنا هستند."
+
+msgid ""
+".htaccess is not writable from WordPress. Use the server agent or apply "
+"manually."
+msgstr ""
+
+msgid "Would add a rate-limit rule for %s."
+msgstr ""
+
+msgid ".htaccess is not writable from WordPress."
+msgstr ""
+
+msgid "A rate-limit rule already exists."
+msgstr ""
+
+msgid "Backup could not be written for .htaccess."
+msgstr ""
+
+msgid "Could not write the updated .htaccess."
+msgstr ""
+
+msgid ""
+"Rate-limit rule added to .htaccess. Brain about syntax; reviewer will verify"
+" with server logs."
+msgstr ""
+
+msgid "Could not restore .htaccess from backup."
+msgstr ""
+
+msgid ".htaccess restored from backup."
+msgstr ""
+
+msgid "Bot rate-limit block removed from .htaccess."
+msgstr ""
+
+msgid "Add cache headers for static files"
+msgstr "افزودن هدر کش برای فایل‌های ایستا"
+
+msgid ""
+"Adds Cache-Control headers (1 year) for images/CSS/JS via .htaccess, "
+"improving repeat-visit performance."
+msgstr ""
+"هدرهای کش (یک سال) برای تصاویر/CSS/JS از طریق .htaccess اضافه می‌کند تا "
+"عملکرد بازدیدهای بعدی بهتر شود."
+
+msgid "Cache header block already present."
+msgstr ""
+
+msgid "Would add a static cache-header block to .htaccess."
+msgstr ""
+
+msgid "Backup could not be written."
+msgstr ""
+
+msgid "Could not write updated .htaccess."
+msgstr ""
+
+msgid "Cache-header block added to .htaccess."
+msgstr ""
+
+msgid "Cache-header block removed from .htaccess."
+msgstr ""
 
 msgid "Clean expired transients"
 msgstr "پاک‌سازی کش‌های منقضی"
 
-msgid "This email was generated automatically by Farovation WP Doctor. Do not reply."
-msgstr "این ایمیل به‌صورت خودکار توسط پزشک وردپرس فاروویشن تولید شده است. به آن پاسخ ندهید."
+msgid ""
+"Removes expired _transient_ and _transient_timeout_ rows from wp_options "
+"after backing them up. Safe, reversible."
+msgstr ""
+"ردیف‌های منقضی _transient_ و _transient_timeout_ را پس از پشتیبان‌گیری از "
+"wp_options حذف می‌کند. ایمن و قابل بازگشت."
 
-msgid "Settings saved."
-msgstr "تنظیمات ذخیره شد."
+msgid "No expired transients to clean."
+msgstr ""
 
-msgid "Insufficient permissions."
-msgstr "دسترسی کافی ندارید."
+msgid "Expired transients: %s. Backup will be taken before deletion."
+msgstr ""
 
-msgid "No auto-fix"
-msgstr "بدون اصلاح خودکار"
+msgid "Could not write ephemeral backup file."
+msgstr ""
+
+msgid "Removed %s expired transient rows. Backup: id below."
+msgstr ""
+
+msgid "Could not locate the transient backup file for rollback."
+msgstr ""
+
+msgid "Transient backup file is not valid."
+msgstr ""
+
+msgid "Restored %s transient rows from backup."
+msgstr ""
+
+msgid "Disable XML-RPC"
+msgstr "غیرفعال‌سازی XML-RPC"
+
+msgid ""
+"Blocks XML-RPC requests via a mu-style filter once plugin dependencies are "
+"verified absent."
+msgstr ""
+"پس از بررسی نبودِ وابستگی‌های افزونه‌ای، درخواست‌های XML-RPC را از طریق "
+"فیلتر mu مسدود می‌کند."
+
+msgid "XML-RPC must stay enabled: %s depends on it."
+msgstr ""
+
+msgid "XML-RPC is already disabled."
+msgstr ""
+
+msgid "No dependency found; XML-RPC would be disabled via filter."
+msgstr ""
+
+msgid "Blocked by dependency check: %s."
+msgstr ""
+
+msgid "Could not persist the XML-RPC disable flag."
+msgstr ""
+
+msgid "XML-RPC disabled. Requests to /xmlrpc.php now return 403."
+msgstr ""
+
+msgid "XML-RPC re-enabled."
+msgstr ""
+
+msgid "Restrict sensitive file permissions"
+msgstr "محدودکردن مجوز فایل‌های حساس"
+
+msgid ""
+"Sets 644/640 on wp-config.php and .htaccess that are group/world writable. "
+"Original modes are stored for rollback."
+msgstr ""
+"روی wp-config.php و .htaccess که قابل نوشتن گروه/جهانی هستند، 644/640 تنظیم "
+"می‌کند. حالت اصلی برای بازگشت ذخیره می‌شود."
+
+msgid "No writable sensitive files found."
+msgstr ""
+
+msgid "Files to secure: %s."
+msgstr ""
+
+msgid "chmod failed for every target."
+msgstr ""
+
+msgid "Restricted permissions on %s file(s)."
+msgstr ""
+
+msgid "No rollback data available for permissions fix."
+msgstr ""
+
+msgid "Restored original permissions on %s file(s)."
+msgstr ""
+
+msgid "Unknown fix."
+msgstr ""
+
+msgid "Auto-fix mode is not enabled. Enable Auto Fix and retry."
+msgstr ""
+
+msgid "Not enough disk space free for a safe backup."
+msgstr ""
+
+msgid "Fixed with \"%s\"."
+msgstr ""
+
+msgid "Change not found."
+msgstr "تغییر یافت نشد."
+
+msgid "Change is already rolled back."
+msgstr "تغییر قبلاً بازگردانده شده است."
+
+msgid "Rollback handler not found for this change."
+msgstr ""
+
+msgid ""
+"A protected partner route (Torob/Emalls/REST store) is active; fix blocked "
+"by route protection."
+msgstr ""
+
+msgid "Payment or WooCommerce store API routes are protected from fixing."
+msgstr ""
+
+msgid ""
+"This fix is medium risk and requires manual approval in the Fixes page."
+msgstr ""
+
+msgid ""
+"High-risk fixes always require admin approval. Open the Fixes page to "
+"confirm."
+msgstr ""
+
+msgid "Adjust PHP-FPM worker settings"
+msgstr "تنظیم کارگرهای PHP-FPM"
+
+msgid ""
+"Computes a conservative pm.max_children value from the PHP memory limit and "
+"applies it by confirmation through the server agent."
+msgstr ""
+"مقدار محافظه‌کارانه pm.max_children را از حد حافظه PHP محاسبه کرده و با "
+"تأیید از طریق عامل سرور اعمال می‌کند."
+
+msgid ""
+"The server agent is not configured/installed; PHP-FPM settings can only be "
+"changed by a server admin."
+msgstr ""
+
+msgid ""
+"Would ask the server agent to set pm.max_children to %s. Change requires "
+"admin approval."
+msgstr ""
+
+msgid ""
+"pm.max_children change requires admin approval via the Fixes page "
+"confirmation toggle."
+msgstr ""
+
+msgid "Server agent not configured."
+msgstr ""
+
+msgid ""
+"Server agent set pm.max_children to %s and reloaded FPM. The change is "
+"reversible via the operator rollback plan."
+msgstr ""
+
+msgid ""
+"Rollback plan recorded for operator: see the change log for the previous pm "
+"setting."
+msgstr ""
+
+msgid "Add safe fallback for undefined function"
+msgstr "افزودن جایگزین امن برای تابع تعریف‌نشده"
+
+msgid ""
+"Creates a guarded fallback function in the mu-fwd directory for a clearly-"
+"reported undefined function causing fatal errors."
+msgstr ""
+"برای تابع تعریف‌نشده‌ای که خطای کشنده می‌دهد، یک تابع جایگزین امن در پوشه "
+"mu-fwd می‌سازد."
+
+msgid "No undefined function name could be extracted from the event."
+msgstr ""
+
+msgid "Function %s already exists."
+msgstr ""
+
+msgid "Would register a safe fallback for %s()."
+msgstr ""
+
+msgid "No undefined function name could be extracted."
+msgstr ""
+
+msgid "mu-plugins/fwd-fallbacks is not writable."
+msgstr ""
+
+msgid "Could not write the fallback file."
+msgstr ""
+
+msgid "Fallback registered for %s()."
+msgstr ""
+
+msgid "Undefined-function fallback removed."
+msgstr ""
+
+msgid "Authentication required."
+msgstr ""
+
+msgid "You do not have permission to access this resource."
+msgstr ""
+
+msgid "Rate limit exceeded. Try again later."
+msgstr ""
+
+msgid "DirectAdmin → Domain/Subdomain → File Manager"
+msgstr ""
+
+msgid "File Manager → select file → Change Permissions"
+msgstr ""
+
+msgid "DirectAdmin → Account Manager → Cron Jobs"
+msgstr ""
+
+msgid "DirectAdmin → Domain → PHP Settings (or php.ini), then Restart PHP"
+msgstr ""
+
+msgid "DirectAdmin → Domain → SSL Certificates"
+msgstr ""
+
+msgid "cPanel → File Manager (public_html)"
+msgstr ""
+
+msgid "File Manager → right-click file → Change Permissions"
+msgstr ""
+
+msgid "cPanel → Advanced → Cron Jobs"
+msgstr ""
+
+msgid "cPanel → Software → MultiPHP INI Editor, then reload PHP"
+msgstr ""
+
+msgid "cPanel → Security → SSL/TLS Status"
+msgstr ""
+
+msgid "Hosting file manager (or SFTP/SSH)"
+msgstr "مدیر فایل هاستینگ (یا SFTP/SSH)"
+
+msgid "Change the file permissions from your hosting file manager or shell."
+msgstr "مجوز فایل را از مدیر فایل هاستینگ یا شل تغییر دهید."
+
+msgid "Hosting cron job area (cPanel/DirectAdmin/host docs)"
+msgstr "بخش کرون هاستینگ (cPanel/DirectAdmin/مستندات هاست)"
+
+msgid "Hosting PHP settings / php.ini, then reload PHP"
+msgstr "تنظیمات PHP هاستینگ / php.ini، سپس بارگذاری مجدد PHP"
+
+msgid "Install/renew the SSL certificate from your host."
+msgstr "گواهی SSL را از هاست خود نصب/تمدید کنید."
+
+msgid "Plugin auto-fix (low risk) or site admin"
+msgstr "اصلاح خودکار افزونه (کم‌ریسک) یا مدیر سایت"
+
+msgid "Back up .htaccess before any edit."
+msgstr "قبل از هر ویرایش، از .htaccess نسخه پشتیبان بگیرید."
+
+msgid "Append or correct the rule block."
+msgstr "بلوک قانون را اضافه یا اصلاح کنید."
+
+msgid "Reload nothing on Apache; changes apply instantly."
+msgstr "روی Apache بازنشانی لازم نیست؛ تغییرات فوری اعمال می‌شوند."
+
+msgid "Automatic (low risk) or site admin"
+msgstr "خودکار (کم‌ریسک) یا مدیر سایت"
+
+msgid "The plugin backs up all affected wp_options rows to a JSON snapshot."
+msgstr "افزونه همه ردیف‌های affected را به اسنپ‌شات JSON پشتیبان می‌گیرد."
+
+msgid "Run the cleanup, then flush the object cache."
+msgstr "پاک‌سازی را اجرا و سپس کش آبجکت را تخلیه کنید."
+
+msgid "Verify wp_options size in the next daily report."
+msgstr "در گزارش روزانه بعدی حجم wp_options را بررسی کنید."
+
+msgid "Automatic from the Fixes page (Restore from JSON snapshot)."
+msgstr "خودکار از صفحه اصلاحات (بازیابی از اسنپ‌شات JSON)."
+
+msgid "Plugin auto-fix (low risk) or hosting file manager / shell user"
+msgstr ""
+
+msgid "Keep wp-admin at 755 and wp-config.php at 644 or 640."
+msgstr "wp-admin را 755 و wp-config.php را 644 یا 640 نگه دارید."
+
+msgid "Original mode is stored; re-apply with chmod %s."
+msgstr "حالت اصلی ذخیره شده است؛ با chmod %s دوباره اعمال کنید."
+
+msgid "Site admin — medium risk"
+msgstr "مدیر سایت — ریسک متوسط"
+
+msgid ""
+"The plugin checked for Jetpack/Akismet/payment dependencies. If none, it "
+"disables XML-RPC."
+msgstr ""
+"افزونه وابستگی‌های Jetpack/Akismet/پرداخت را بررسی کرد. اگر نباشد، XML-RPC "
+"را غیرفعال می‌کند."
+
+msgid ""
+"Alternative: block only xmlrpc.php with .htaccess from the file manager (or "
+"web ruleset)."
+msgstr ""
+"جایگزین: فقط xmlrpc.php را با .htaccess از مدیر فایل (یا قواعد وب) مسدود "
+"کنید."
+
+msgid "%s → edit .htaccess skills to add:"
+msgstr ""
+
+msgid "Toggle off from Fixes page or delete the block."
+msgstr "از صفحه اصلاحات خاموش کنید یا بلوک را حذف کنید."
+
+msgid "Add a real OS cron for wp-cron"
+msgstr ""
+
+msgid "Shared hosting — host support"
+msgstr "میزبانی اشتراکی — پشتیبانی هاست"
+
+msgid "Server admin (needs cron access)"
+msgstr "مدیر سرور (نیازمند دسترسی کرون)"
+
+msgid "DISABLE_WP_CRON is already set; an OS scheduler must hit wp-cron.php."
+msgstr ""
+"DISABLE_WP_CRON تنظیم شده است؛ یک زمان‌بند سیستم‌عامل باید wp-cron.php را "
+"فراخوانی کند."
+
+msgid ""
+"Shared hosting: most panels cannot schedule OS cron per request. Ask the "
+"host to enable wp-cron via their scheduler, or re-enable WP-Cron on visits "
+"if they refuse."
+msgstr ""
+"میزبانی اشتراکی: بیشتر کنترل پنل‌ها نمی‌توانند کرون سیستم‌عامل ثبت کنند. از "
+"هاست بخواهید wp-cron را از طریق زمان‌بند خود فعال کند؛ در غیر این صورت WP-"
+"Cron هنگام بازدید را دوباره فعال کنید."
+
+msgid "Add the line below via %s."
+msgstr "خط زیر را از طریق %s اضافه کنید."
+
+msgid "Remove the line from the cron job list."
+msgstr "خط را از فهرست کرون حذف کنید."
+
+msgid "Add a bot rate-limit rule"
+msgstr ""
+
+msgid ""
+"Partner routes (Torob/Emalls/payment) are always excluded from this rule."
+msgstr "مسیرهای شریک (ترب/ایمالز/پرداخت) همیشه از این قانون مستثنا هستند."
+
+msgid "Add a safe fallback for an undefined function"
+msgstr ""
+
+msgid "Automatic (low risk); code review recommended"
+msgstr ""
+
+msgid ""
+"The plugin writes a guarded fallback into wp-content/mu-plugins/fwd-"
+"fallbacks."
+msgstr ""
+"افزونه یک جایگزین امن در wp-content/mu-plugins/fwd-fallbacks می‌نویسد."
+
+msgid ""
+"The originating plugin author should ship the real fix; remove the fallback "
+"then."
+msgstr ""
+"نویسنده افزونه اصلی باید اصلاح واقعی را ارائه دهد؛ سپس جایگزین را حذف کنید."
+
+msgid "Automatic from Fixes page (file removed)."
+msgstr "خودکار از صفحه اصلاحات (فایل حذف شد)."
+
+msgid "Shared hosting — host support only"
+msgstr "میزبانی اشتراکی — فقط پشتیبانی هاست"
+
+msgid "Server admin — requires approval"
+msgstr "مدیر سرور — نیازمند تأیید"
+
+msgid ""
+"Increasing pm.max_children is a server-level change and is never inline."
+msgstr ""
+"افزایش pm.max_children یک تغییر سطح سرور است و هرگز مستقیم انجام نمی‌شود."
+
+msgid ""
+"Shared hosting: PHP-FPM is managed by the host. Open a support ticket asking"
+" to raise worker limits / investigate 503s for the PHP version used by this "
+"domain."
+msgstr ""
+"میزبانی اشتراکی: PHP-FPM توسط هاست مدیریت می‌شود. تیکت پشتیبانی بزنید و "
+"بخواهید محدودیت کارگرها را افزایش یا 503های برای نسخه PHP این دامنه بررسی "
+"کنند."
+
+msgid "Open %s."
+msgstr ""
+
+msgid ""
+"For direct editing: locate the PHP-FPM pool file (DirectAdmin: "
+"CustomBuild/php-fpm pools; cPanel: /etc/php/*/fpm/pool.d/*.conf) and edit "
+"pm.max_children."
+msgstr ""
+
+msgid "Reload or restart PHP-FPM."
+msgstr ""
+
+msgid "Restore the previous value recorded in the change log."
+msgstr "مقدار قبلی ثبت‌شده در لاگ تغییرات را بازگردانید."
+
+msgid "Increase OPcache memory"
+msgstr ""
+
+msgid "Server admin"
+msgstr "مدیر سرور"
+
+msgid ""
+"Shared hosting: OPcache values cannot be edited per account. Open a support "
+"ticket requesting a higher opcache.memory_consumption / "
+"max_accelerated_files for your PHP version."
+msgstr ""
+"میزبانی اشتراکی: مقادیر OPcache برای هر اکانت قابل ویرایش نیست. تیکت "
+"پشتیبانی برای افزایش opcache.memory_consumption / max_accelerated_files برای"
+" نسخه PHP خود باز کنید."
+
+msgid ""
+"Raise opcache.memory_consumption and opcache.max_accelerated_files, then "
+"restart PHP-FPM."
+msgstr ""
+"opcache.memory_consumption و opcache.max_accelerated_files را افزایش و سپس "
+"PHP-FPM را بازنشانی کنید."
+
+msgid ""
+"After the host applies the change, run the scan again to confirm the numbers"
+" improved."
+msgstr ""
+"بعد از اعمال تغییر توسط هاست، دوباره اسکن کنید تا بهبود اعداد تأیید شود."
+
+msgid "Restore the previous values from the php.ini backup."
+msgstr "مقادیر قبلی را از نسخه پشتیبان php.ini بازگردانید."
+
+msgid "No guided auto-fix"
+msgstr "اصلاح خودکار راهنما ندارد"
+
+msgid "Site admin"
+msgstr ""
+
+msgid "Review the evidence and apply the recommended action manually."
+msgstr "شواهد را بررسی و اقدام پیشنهادی را دستی اعمال کنید."
+
+msgid "Reversible in the Fixes page if the change went through the plugin."
+msgstr ""
+"اگر تغییر از طریق افزونه اعمال شده باشد، در صفحه اصلاحات قابل بازگشت است."
+
+msgid "Fix result: %s"
+msgstr "نتیجه اصلاح: %s"
+
+msgid ""
+"Re-scan finished. %s new/updated finding(s) recorded — verify the table "
+"below."
+msgstr ""
+"اسکان تکراری پایان یافت. %s یافته جدید ثبت شد — جدول زیر را بررسی کنید."
+
+msgid "Re-run scan now (verify fixes)"
+msgstr "تکرار اسکن (تأیید اصلاحات)"
+
+msgid "Filter"
+msgstr "فیلتر"
+
+msgid "Preview (dry-run)"
+msgstr "پیش‌نمایش (خشک)"
+
+msgid "Apply this fix to the site now?"
+msgstr "این اصلاح را همین حالا روی سایت اعمال کنم؟"
+
+msgid "Apply fix"
+msgstr "اعمال اصلاح"
+
+msgid "Roll back this change?"
+msgstr "این تغییر را بازگردانم؟"
+
+msgid "Rollback"
+msgstr "بازگشت"
+
+msgid "yes"
+msgstr ""
+
+msgid "no"
+msgstr ""
+
+msgid "Last test email sent at %s."
+msgstr ""
+
+msgid "Save settings"
+msgstr "ذخیره تنظیمات"
+
+msgid "never"
+msgstr "هرگز"
+
+msgid "disabled (OS scheduler expected)"
+msgstr "غیرفعال (زمان‌بند سیستم‌عامل انتظار می‌رود)"
+
+msgid "enabled on visits"
+msgstr "فعال هنگام بازدید"
+
+msgid "available"
+msgstr "موجود"
+
+msgid "not loaded"
+msgstr "بارگذاری نشده"
+
+msgid "enabled"
+msgstr "فعال"
+
+msgid "disabled"
+msgstr "غیرفعال"
+
+msgid ""
+"Farovation WP Doctor requires PHP %1$s or newer. Current PHP version is "
+"%2$s. The plugin has been deactivated."
+msgstr ""
+
+msgid ""
+"Farovation WP Doctor requires WordPress %1$s or newer. Current version is "
+"%2$s."
+msgstr ""

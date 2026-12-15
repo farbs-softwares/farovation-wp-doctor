@@ -294,6 +294,7 @@ final class Menu {
 			'bot_exclude_paths', 'protect_torob', 'protect_emalls', 'add_real_cron',
 			'central_enabled', 'central_url', 'central_site_id',
 			'server_agent_enabled', 'server_agent_path',
+			'control_panel', 'hosting_env',
 		);
 
 		$values = array();
@@ -310,6 +311,18 @@ final class Menu {
 		$bools = array( 'auto_fix_low_risk', 'email_enabled', 'email_daily_report', 'email_weekly_report', 'monitor_admin', 'bot_detection_enabled', 'protect_torob', 'protect_emalls', 'add_real_cron', 'central_enabled', 'server_agent_enabled' );
 		foreach ( $bools as $b ) {
 			$values[ $b ] = ! empty( $values[ $b ] );
+		}
+
+		// Fixed-choice field.
+		if ( isset( $values['control_panel'] ) ) {
+			$values['control_panel'] = in_array( (string) $values['control_panel'], array( 'cpanel', 'directadmin', 'other' ), true )
+				? (string) $values['control_panel']
+				: 'other';
+		}
+		if ( isset( $values['hosting_env'] ) ) {
+			$values['hosting_env'] = in_array( (string) $values['hosting_env'], array( 'shared', 'vps' ), true )
+				? (string) $values['hosting_env']
+				: 'shared';
 		}
 
 		$settings = new \Farovation\WpDoctor\Support\Settings();

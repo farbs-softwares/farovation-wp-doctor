@@ -22,11 +22,65 @@ final class FixGuide {
 	 *
 	 * @param string              $fix_id   Fix id.
 	 * @param array<string,mixed> $evidence Evidence from the event.
+	 * @param string              $panel    Control panel: cpanel|directadmin|other.
+	 * @param string              $env      Hosting tier: shared|vps.
 	 * @return array<string,mixed> {title, who, steps:string[], commands:string[], risk, rollback, auto}
 	 */
-	public static function for( string $fix_id, array $evidence = array() ): array {
-		$path = function ( string $file ) {
+	public static function for( string $fix_id, array $evidence = array(), string $panel = 'other', string $env = 'shared' ): array {
+		$panel = in_array( $panel, array( 'cpanel', 'directadmin' ), true ) ? $panel : 'other';
+		$env   = 'vps' === $env ? 'vps' : 'shared';
+		$path  = function ( string $file ) {
 			return wp_normalize_path( ABSPATH . $file );
+		};
+
+		/**
+		 * Server-level remedy text: differs for shared vs vps hosting.
+		 * On shared hosting users have no shell/root, so we ask them to
+		 * contact the host instead of running commands.
+		 *
+		 * @param array<string,string> $shared_actions Shared-hosting instructions keyed by step.
+		 * @param array<string,string> $vps_actions    VPS instructions keyed by step.
+		 * @return string
+		 */
+		$server_remedy = static function ( array $shared_actions, array $vps_actions ) use ( $env ) {
+			return 'shared' === $env ? (string) $shared_actions['step'] : (string) $vps_actions['step'];
+		};
+
+		/**
+		 * Panel-aware menu names for server-side actions.
+		 *
+		 * @param string $action Action key.
+		 * @return string Human path text.
+		 */
+		$menu = static function ( string $action ) use ( $panel ) {
+			if ( 'directadmin' === $panel ) {
+				$menus = array(
+					// phpcs:ignore Squiz.PHP.CommentedOutCode.Found -- inline suppress for panel closure.
+					'filemanager' => __( 'DirectAdmin → Domain/Subdomain → File Manager', 'farovation-wp-doctor' ),
+					'permissions' => __( 'File Manager → select file → Change Permissions', 'farovation-wp-doctor' ),
+					'cron'        => __( 'DirectAdmin → Account Manager → Cron Jobs', 'farovation-wp-doctor' ),
+					'php'         => __( 'DirectAdmin → Domain → PHP Settings (or php.ini), then Restart PHP', 'farovation-wp-doctor' ),
+					'ssl'         => __( 'DirectAdmin → Domain → SSL Certificates', 'farovation-wp-doctor' ),
+				);
+			} elseif ( 'cpanel' === $panel ) {
+				$menus = array(
+					// phpcs:ignore Squiz.PHP.CommentedOutCode.Found -- inline suppress for panel closure.
+					'filemanager' => __( 'cPanel → File Manager (public_html)', 'farovation-wp-doctor' ),
+					'permissions' => __( 'File Manager → right-click file → Change Permissions', 'farovation-wp-doctor' ),
+					'cron'        => __( 'cPanel → Advanced → Cron Jobs', 'farovation-wp-doctor' ),
+					'php'         => __( 'cPanel → Software → MultiPHP INI Editor, then reload PHP', 'farovation-wp-doctor' ),
+					'ssl'         => __( 'cPanel → Security → SSL/TLS Status', 'farovation-wp-doctor' ),
+				);
+			} else {
+				$menus = array(
+					'filemanager' => __( 'Hosting file manager (or SFTP/SSH)', 'farovation-wp-doctor' ),
+					'permissions' => __( 'Change the file permissions from your hosting file manager or shell.', 'farovation-wp-doctor' ),
+					'cron'        => __( 'Hosting cron job area (cPanel/DirectAdmin/host docs)', 'farovation-wp-doctor' ),
+					'php'         => __( 'Hosting PHP settings / php.ini, then reload PHP', 'farovation-wp-doctor' ),
+					'ssl'         => __( 'Install/renew the SSL certificate from your host.', 'farovation-wp-doctor' ),
+				);
+			}
+			return $menus[ $action ] ?? $action;
 		};
 
 		$htaccess = array(
@@ -65,9 +119,10 @@ final class FixGuide {
 			case 'file-permissions':
 				return array(
 					'title'    => __( 'Restrict sensitive file permissions', 'farovation-wp-doctor' ),
-					'who'      => __( 'Plugin auto-fix (low risk) or hosting File Manager / shell user', 'farovation-wp-doctor' ),
+					'who'      => __( 'Plugin auto-fix (low risk) or hosting file manager / shell user', 'farovation-wp-doctor' ),
 					'steps'    => array(
-						__( 'Ensure wp-config.php and .htaccess are no longer group/world-writable.', 'farovation-wp-doctor' ),
+						$menu( 'filemanager' ),
+						$menu( 'permissions' ) . ' → set config and .htaccess to 644 (or 640).',
 						__( 'Keep wp-admin at 755 and wp-config.php at 644 or 640.', 'farovation-wp-doctor' ),
 					),
 					'commands' => array(
@@ -90,10 +145,14 @@ final class FixGuide {
 					'who'      => __( 'Site admin — medium risk', 'farovation-wp-doctor' ),
 					'steps'    => array(
 						__( 'The plugin checked for Jetpack/Akismet/payment dependencies. If none, it disables XML-RPC.', 'farovation-wp-doctor' ),
-						__( 'Alternative: block only xmlrpc.php with an .htaccess / web ruleset.', 'farovation-wp-doctor' ),
+						__( 'Alternative: block only xmlrpc.php with .htaccess from the file manager (or web ruleset).', 'farovation-wp-doctor' ),
 					),
 					'commands' => array(
-						'# .htaccess',
+						sprintf(
+							/* translators: %s: control panel file manager menu path. */
+							__( '%s → edit .htaccess skills to add:', 'farovation-wp-doctor' ),
+							$menu( 'filemanager' )
+						),
 						'<Files "xmlrpc.php">',
 						'  Require all denied',
 						'</Files>',
@@ -106,16 +165,27 @@ final class FixGuide {
 			case 'add-real-cron':
 				return array(
 					'title'    => __( 'Add a real OS cron for wp-cron', 'farovation-wp-doctor' ),
-					'who'      => __( 'Server admin (needs crontab access)', 'farovation-wp-doctor' ),
+					'who'      => 'shared' === $env
+						? __( 'Shared hosting — host support', 'farovation-wp-doctor' )
+						: __( 'Server admin (needs cron access)', 'farovation-wp-doctor' ),
 					'steps'    => array(
 						__( 'DISABLE_WP_CRON is already set; an OS scheduler must hit wp-cron.php.', 'farovation-wp-doctor' ),
-						__( 'Add the line below via `crontab -e` (or cPanel Cron Jobs / DirectAdmin Cron Jobs).', 'farovation-wp-doctor' ),
+						$server_remedy(
+							array( 'step' => __( 'Shared hosting: most panels cannot schedule OS cron per request. Ask the host to enable wp-cron via their scheduler, or re-enable WP-Cron on visits if they refuse.', 'farovation-wp-doctor' ) ),
+							array(
+								'step' => sprintf(
+																/* translators: %s: control panel cron menu path. */
+																__( 'Add the line below via %s.', 'farovation-wp-doctor' ),
+																$menu( 'cron' )
+															),
+							)
+						),
 					),
-					'commands' => array(
+					'commands' => 'vps' === $env ? array(
 						'*/5 * * * * curl -s -o /dev/null --max-time 120 "' . home_url( '/wp-cron.php' ) . '"',
-					),
+					) : array(),
 					'risk'     => 'low',
-					'rollback' => __( 'Remove the line from the crontab.', 'farovation-wp-doctor' ),
+					'rollback' => __( 'Remove the line from the cron job list.', 'farovation-wp-doctor' ),
 					'auto'     => true,
 				);
 
@@ -158,16 +228,32 @@ final class FixGuide {
 			case 'php-fpm-settings':
 				return array(
 					'title'    => __( 'Adjust PHP-FPM worker settings', 'farovation-wp-doctor' ),
-					'who'      => __( 'Server admin — requires approval', 'farovation-wp-doctor' ),
+					'who'      => 'shared' === $env
+						? __( 'Shared hosting — host support only', 'farovation-wp-doctor' )
+						: __( 'Server admin — requires approval', 'farovation-wp-doctor' ),
 					'steps'    => array(
 						__( 'Increasing pm.max_children is a server-level change and is never inline.', 'farovation-wp-doctor' ),
-						__( 'Get the host PHP pool file (e.g. /usr/local/lsws/… or /etc/php/*/fpm/pool.d/*.conf).', 'farovation-wp-doctor' ),
-						__( 'Edit pm.max_children then reload php-fpm.', 'farovation-wp-doctor' ),
+						$server_remedy(
+							array( 'step' => __( 'Shared hosting: PHP-FPM is managed by the host. Open a support ticket asking to raise worker limits / investigate 503s for the PHP version used by this domain.', 'farovation-wp-doctor' ) ),
+							array(
+								'step' => sprintf(
+																/* translators: %s: control panel php settings menu path. */
+																__( 'Open %s.', 'farovation-wp-doctor' ),
+																$menu( 'php' )
+															),
+							)
+						),
+						'vps' === $env
+							? __( 'For direct editing: locate the PHP-FPM pool file (DirectAdmin: CustomBuild/php-fpm pools; cPanel: /etc/php/*/fpm/pool.d/*.conf) and edit pm.max_children.', 'farovation-wp-doctor' )
+							: '',
+						'vps' === $env
+							? __( 'Reload or restart PHP-FPM.', 'farovation-wp-doctor' )
+							: '',
 					),
-					'commands' => array(
+					'commands' => 'vps' === $env ? array(
 						'pm.max_children = 10   # safe starting value',
 						'sudo systemctl reload php-fpm   (or restart php-fpm)',
-					),
+					) : array(),
 					'risk'     => 'medium',
 					'rollback' => __( 'Restore the previous value recorded in the change log.', 'farovation-wp-doctor' ),
 					'auto'     => false,
@@ -176,17 +262,29 @@ final class FixGuide {
 			case 'opcache-increase':
 				return array(
 					'title'    => __( 'Increase OPcache memory', 'farovation-wp-doctor' ),
-					'who'      => __( 'Server admin', 'farovation-wp-doctor' ),
+					'who'      => 'shared' === $env
+						? __( 'Shared hosting — host support only', 'farovation-wp-doctor' )
+						: __( 'Server admin', 'farovation-wp-doctor' ),
 					'steps'    => array(
-						__( 'Open the PHP configuration for this pool (DirectAdmin: PHP Settings, cPanel: MultiPHP INI Editor, or php.ini).', 'farovation-wp-doctor' ),
-						__( 'Raise opcache.memory_consumption and opcache.max_accelerated_files.', 'farovation-wp-doctor' ),
-						__( 'Restart PHP-FPM and re-run the scan; the OPcache events update on the next check.', 'farovation-wp-doctor' ),
+						$server_remedy(
+							array( 'step' => __( 'Shared hosting: OPcache values cannot be edited per account. Open a support ticket requesting a higher opcache.memory_consumption / max_accelerated_files for your PHP version.', 'farovation-wp-doctor' ) ),
+							array(
+								'step' => sprintf(
+																/* translators: %s: control panel php settings menu path. */
+																__( 'Open %s.', 'farovation-wp-doctor' ),
+																$menu( 'php' )
+															),
+							)
+						),
+						'vps' === $env
+							? __( 'Raise opcache.memory_consumption and opcache.max_accelerated_files, then restart PHP-FPM.', 'farovation-wp-doctor' )
+							: __( 'After the host applies the change, run the scan again to confirm the numbers improved.', 'farovation-wp-doctor' ),
 					),
-					'commands' => array(
+					'commands' => 'vps' === $env ? array(
 						'opcache.memory_consumption = 256',
 						'opcache.max_accelerated_files = 20000',
 						'sudo systemctl reload php-fpm',
-					),
+					) : array(),
 					'risk'     => 'low',
 					'rollback' => __( 'Restore the previous values from the php.ini backup.', 'farovation-wp-doctor' ),
 					'auto'     => false,

@@ -11,13 +11,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$mode        = get_option( 'fwd_settings', array() );
-$mode        = is_array( $mode ) ? ( $mode['mode'] ?? 'monitor' ) : 'monitor';
-$is_autofix  = 'autofix' === $mode;
+$settings_array = get_option( 'fwd_settings', array() );
+$settings_array = is_array( $settings_array ) ? $settings_array : array();
+$mode           = isset( $settings_array['mode'] ) ? (string) $settings_array['mode'] : 'monitor';
+$panel          = isset( $settings_array['control_panel'] ) ? (string) $settings_array['control_panel'] : 'other';
+$hosting_env    = isset( $settings_array['hosting_env'] ) ? (string) $settings_array['hosting_env'] : 'shared';
+$is_autofix     = 'autofix' === $mode;
 $notice_type = isset( $_GET['preview'] ) ? sanitize_key( wp_unslash( $_GET['preview'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $notice_msg  = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $fixed_status = isset( $_GET['fixed'] ) ? sanitize_key( wp_unslash( $_GET['fixed'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $detail_id   = isset( $_GET['detail'] ) ? (int) wp_unslash( $_GET['detail'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$rescan_status  = isset( $_GET['rescan'] ) ? sanitize_key( wp_unslash( $_GET['rescan'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persisted'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 ?>
 <div class="wrap fwd-admin">
 	<h1><?php esc_html_e( 'Diagnostics', 'farovation-wp-doctor' ); ?></h1>
@@ -43,6 +48,25 @@ $detail_id   = isset( $_GET['detail'] ) ? (int) wp_unslash( $_GET['detail'] ) : 
 			<p><strong><?php esc_html_e( 'Dry-run preview:', 'farovation-wp-doctor' ); ?></strong> <?php echo esc_html( $notice_msg ?: $notice_type ); ?></p>
 		</div>
 	<?php endif; ?>
+
+		<?php if ( 'ok' === $rescan_status ) : ?>
+			<div class="notice notice-success"><p><?php echo esc_html( sprintf(
+				/* translators: %s: number of findings. */
+				__( 'Re-scan finished. %s new/updated finding(s) recorded — verify the table below.', 'farovation-wp-doctor' ),
+				number_format_i18n( $rescan_persisted )
+			) ); ?></p></div>
+		<?php elseif ( 'busy' === $rescan_status ) : ?>
+			<div class="notice notice-warning"><p><?php esc_html_e( 'A scan is already running — wait a moment and refresh.', 'farovation-wp-doctor' ); ?></p></div>
+		<?php elseif ( 'error' === $rescan_status ) : ?>
+			<div class="notice notice-error"><p><?php esc_html_e( 'Re-scan failed. Check the plugin log (wp-content/uploads/fwd/logs).', 'farovation-wp-doctor' ); ?></p></div>
+		<?php endif; ?>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fwd-rescan-bar">
+			<?php wp_nonce_field( 'fwd_rescan' ); ?>
+			<input type="hidden" name="action" value="fwd_rescan" />
+			<?php submit_button( __( 'Re-run scan now (verify fixes)', 'farovation-wp-doctor' ), 'secondary', 'submit', false ); ?>
+			<span class="description"><?php esc_html_e( 'Re-checks everything right after a fix so you can confirm the issue cleared.', 'farovation-wp-doctor' ); ?></span>
+		</form>
 
 	<form method="get" class="fwd-filters">
 		<input type="hidden" name="page" value="fwd-diagnostics" />
@@ -83,7 +107,7 @@ $detail_id   = isset( $_GET['detail'] ) ? (int) wp_unslash( $_GET['detail'] ) : 
 				$rec      = is_array( $rec ) ? $rec : array();
 				$fix_id   = isset( $rec['fix'] ) ? (string) $rec['fix'] : '';
 				$has_fix  = '' !== $fix_id && $this->fixer->get( $fix_id );
-				$guide    = FixGuide::for( $fix_id, array_merge( (array) $evidence, array( 'event_id' => (int) $event->id ) ) );
+				$guide    = FixGuide::for( $fix_id, array_merge( (array) $evidence, array( 'event_id' => (int) $event->id ) ), $panel, $hosting_env );
 			?>
 				<tr id="fwd-<?php echo esc_attr( (string) $event->id ); ?>">
 					<td><?php echo esc_html( (string) $event->id ); ?></td>

@@ -78,6 +78,12 @@ final class Settings {
 
 			// Capability.
 			'capability'               => 'manage_options',
+
+			// Hosting control panel (used to tailor remedy menus).
+			'control_panel'           => 'other', // cpanel|directadmin|other
+
+			// Hosting tier: shared (no shell/root) vs vps/dedicated.
+			'hosting_env'             => 'shared', // shared|vps
 		);
 	}
 

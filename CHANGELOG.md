@@ -1,3 +1,23 @@
+# Farovation WP Doctor — CHANGELOG
+
+All notable changes to this project are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.2] — 2026-12-15
+
+### Added
+
+- **Persian (fa_IR) language pack** — `load_plugin_textdomain` is now registered and a compiled `.mo` translation ships with the plugin (UI, remedy guides and settings).
+- **Hosting context settings** — choose the control panel (cPanel / DirectAdmin / other) and hosting tier (shared / VPS).
+- **Control-panel-aware remedy guides** — instructions adapt to cPanel/DirectAdmin menus (File Manager, Cron Jobs, MultiPHP INI Editor / PHP Settings).
+- **Shared-hosting fallbacks** — server-level remedies (cron, PHP-FPM, OPcache) now show a "contact your host" step instead of shell commands when the hosting tier is shared.
+- **Re-run scan after fixes** — a "Re-run scan now (verify fixes)" button on the Diagnostics page executes all scanners immediately so you can confirm a fix cleared the issue.
+
+### Fixed
+
+- Version bookkeeping corrected between 1.0.0/1.0.1 headers, readme, POT and changelog.
+
 ## [1.0.1] — 2026-12-15
 
 ### Added
@@ -6,12 +26,6 @@
 - Per-event actions: Preview (dry-run) and Apply fix with nonce + capability checks (admin-post handlers).
 - OPcache findings now link to a concrete server-owner guide (opcache-increase).
 - FixGuide class centralizing human-readable remediation steps.
-
-# Farovation WP Doctor — CHANGELOG
-
-All notable changes to this project are documented here.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0] — 2026-12-15
 

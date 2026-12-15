@@ -225,6 +225,7 @@ final class Plugin {
 		add_action( 'admin_post_fwd_rollback', array( $this, 'handle_rollback_post' ) );
 		add_action( 'admin_post_fwd_fix', array( $this, 'handle_fix_post' ) );
 		add_action( 'admin_post_fwd_dryrun', array( $this, 'handle_dryrun_post' ) );
+		add_action( 'admin_post_fwd_rescan', array( $this, 'handle_rescan_post' ) );
 
 		// Protection from a plain-text-error on plugin bootstrap if tables missing.
 		add_action( 'init', array( $this, 'maybe_install_tables' ) );
@@ -441,6 +442,49 @@ final class Plugin {
 	 */
 	private function register_firewall(): void {
 		// No global .htaccess writes here; that is fixer territory only.
+	}
+
+	/**
+	 * Handler for admin_post_fwd_rescan: re-runs all scans so a fix that was
+	 * just applied gets re-checked immediately.
+	 *
+	 * @return void
+	 */
+	public function handle_rescan_post(): void {
+		check_admin_referer( 'fwd_rescan' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Insufficient permissions.', 'farovation-wp-doctor' ) );
+		}
+
+		if ( ! $this->acquire_lock( 'scan' ) ) {
+			wp_safe_redirect(
+				add_query_arg( array( 'page' => 'fwd-diagnostics', 'rescan' => 'busy' ), admin_url( 'admin.php' ) )
+			);
+			exit;
+		}
+
+		try {
+			$result = $this->get( 'scanner' )->run( array(), false );
+		} catch ( \Throwable $e ) {
+			Logger::error( 'Manual rescan failed', array( 'error' => $e->getMessage() ) );
+			$this->release_lock( 'scan' );
+			wp_safe_redirect(
+				add_query_arg( array( 'page' => 'fwd-diagnostics', 'rescan' => 'error' ), admin_url( 'admin.php' ) )
+			);
+			exit;
+		}
+		$this->release_lock( 'scan' );
+
+		update_option( 'fwd_last_scan', current_time( 'mysql' ), false );
+
+		wp_safe_redirect(
+			add_query_arg(
+				array( 'page' => 'fwd-diagnostics', 'rescan' => 'ok', 'persisted' => (int) $result['persisted'] ),
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
 	}
 
 	/**

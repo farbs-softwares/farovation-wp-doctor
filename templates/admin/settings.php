@@ -31,6 +31,27 @@ $excluded            = (array) ( $current['bot_exclude_paths'] ?? array() );
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><label for="fwd-panel"><?php esc_html_e( 'Hosting control panel', 'farovation-wp-doctor' ); ?></label></th>
+				<td>
+					<select name="control_panel" id="fwd-panel">
+						<option value="cpanel" <?php selected( $current['control_panel'] ?? 'other', 'cpanel' ); ?>><?php esc_html_e( 'cPanel', 'farovation-wp-doctor' ); ?></option>
+						<option value="directadmin" <?php selected( $current['control_panel'] ?? '', 'directadmin' ); ?>><?php esc_html_e( 'DirectAdmin', 'farovation-wp-doctor' ); ?></option>
+						<option value="other" <?php selected( $current['control_panel'] ?? 'other', 'other' ); ?>><?php esc_html_e( 'Other / unknown / shell access', 'farovation-wp-doctor' ); ?></option>
+					</select>
+					<p class="description"><?php esc_html_e( 'Remedy instructions on the Diagnostics page adapt to the menus of your control panel.', 'farovation-wp-doctor' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="fwd-env"><?php esc_html_e( 'Hosting tier', 'farovation-wp-doctor' ); ?></label></th>
+				<td>
+					<select name="hosting_env" id="fwd-env">
+						<option value="shared" <?php selected( $current['hosting_env'] ?? 'shared', 'shared' ); ?>><?php esc_html_e( 'Shared hosting (no shell/root — contact host for server-level changes)', 'farovation-wp-doctor' ); ?></option>
+						<option value="vps" <?php selected( $current['hosting_env'] ?? '', 'vps' ); ?>><?php esc_html_e( 'VPS / dedicated (shell or root available)', 'farovation-wp-doctor' ); ?></option>
+					</select>
+					<p class="description"><?php esc_html_e( 'On shared hosting, server-level remedies show a "contact your host" step instead of shell commands.', 'farovation-wp-doctor' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row"><?php esc_html_e( 'Low-risk auto-fix', 'farovation-wp-doctor' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="auto_fix_low_risk" value="1" <?php checked( ! empty( $current['auto_fix_low_risk'] ) ); ?> /> <?php esc_html_e( 'Enable automatic low-risk fixes', 'farovation-wp-doctor' ); ?></label>
