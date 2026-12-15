@@ -1,0 +1,73 @@
+/**
+ * Farovation WP Doctor admin styles — lightweight, no external fonts.
+ */
+.fwd-admin .fwd-status-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	margin-top: 12px;
+}
+
+.fwd-admin .fwd-card {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	padding: 16px 18px;
+	min-width: 260px;
+	flex: 1;
+}
+
+.fwd-admin .fwd-score-value {
+	font-size: 34px;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.fwd-admin .fwd-score-value[data-score="100"] { color: #008a20; }
+.fwd-admin .fwd-score-value[data-score="0"] { color: #d63638; }
+
+.fwd-admin .fwd-breakdown { list-style: none; margin: 12px 0 0; padding: 0; }
+.fwd-admin .fwd-breakdown li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #f0f0f1; }
+
+.fwd-badge, .fwd-sev span {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 11px;
+	text-transform: uppercase;
+	color: #fff;
+}
+.fwd-sev-critical, .fwd-sev-critical { background: #b32d2e; }
+.fwd-sev-high, .fwd-sev-high { background: #d63638; }
+.fwd-sev-medium, .fwd-sev-medium { background: #dba617; color: #2c3338; }
+.fwd-sev-low, .fwd-sev-low { background: #72aee6; }
+.fwd-sev-info, .fwd-sev-info { background: #787c82; }
+
+.fwd-admin .fwd-filters { margin: 12px 0; }
+.fwd-admin .fwd-filters select { margin-right: 8px; }
+.fwd-admin .fwd-path-list { list-style: disc; padding-left: 22px; }
+.fwd-protected { color: #008a20; font-weight: 600; }
+
+.fwd-admin .fwd-remedy summary.button-link { cursor: pointer; color: #2271b1; }
+.fwd-admin .fwd-remedy-box {
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	padding: 10px 14px;
+	margin: 8px 0 12px;
+	max-width: 640px;
+	font-size: 13px;
+}
+.fwd-admin .fwd-remedy-box ol { margin: 2px 0 8px 20px; }
+.fwd-admin .fwd-remedy-box pre {
+	background: #2c3338;
+	color: #dcdcde;
+	padding: 10px 12px;
+	border-radius: 4px;
+	overflow: auto;
+	margin: 4px 0 10px;
+}
+.fwd-admin .fwd-remedy-box code { font-family: Consolas, monospace; }
+.fwd-admin .fwd-fix-actions { margin-top: 10px; border-top: 1px solid #dcdcde; padding-top: 8px; }
+.fwd-admin .fwd-fix-actions .button { margin: 0 4px 4px 0; }
+.fwd-admin tr td .button-link { text-decoration: none; }

@@ -1,0 +1,9 @@
+# Build artifacts and caches
+/build/
+*.log
+
+# Dependencies are resolved via composer.lock
+/vendor/
+
+# Backup copies
+*.bak

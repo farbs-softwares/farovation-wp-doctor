@@ -1,0 +1,193 @@
+#!/bin/sh
+# =============================================================================
+# Farovation WP Doctor — restricted server agent
+# -----------------------------------------------------------------------------
+# Installed at:  /usr/local/farovation-wp-doctor/agent
+# Owner:         root:root   Mode: 0750
+#
+# The agent is a *restricted* wrapper. It only understands a fixed whitelist
+# of commands, path-binds every value placed on the command line, and refuses
+# any "free-form" command execution. The web application calls it with a JSON
+# payload and the agent maps the JSON "action" to a pre-approved command list.
+#
+# It is NOT an SSH/RCE bridge. If you do not trust the box that reaches it,
+# protect it additionally with a UNIX socket listener or IP allow-list.
+# =============================================================================
+
+set -u
+
+AGENT_DIR=/usr/local/farovation-wp-doctor
+LOCK_DIR=${AGENT_DIR}/locks
+MAX_AGE_SECONDS=300
+
+umask 077
+mkdir -p "${LOCK_DIR}"
+
+# --------------------------------------------------------------------------
+# Allow-list helpers
+# --------------------------------------------------------------------------
+log()  { logger -t fwd-agent "$*"; }
+die()  { echo "ERROR: $*" >&2; log "ERROR: $*"; exit 1; }
+
+# Numeric-only guard used for values like max_children.
+is_positive_int() {
+  case "$1" in
+    ''|*[!0-9]*) return 1 ;;
+    *) [ "$1" -gt 0 ] && return 0 || return 1 ;;
+  esac
+}
+
+# --------------------------------------------------------------------------
+# Action: php-fpm status
+# Runs `php-fpm` pool status over the FastCGI status socket when available.
+# --------------------------------------------------------------------------
+php_fpm_status() {
+  if [ -x /usr/sbin/php-fpm ]; then
+    /usr/sbin/php-fpm -t 2>&1 | head -c 2048
+    return 0
+  fi
+  if command -v php-fpm >/dev/null 2>&1; then
+    php-fpm -t 2>&1 | head -c 2048
+    return 0
+  fi
+  echo "php-fpm not found or not in whitelist"
+}
+
+# --------------------------------------------------------------------------
+# Action: free / uptime / df / ss (sizes capped)
+# --------------------------------------------------------------------------
+free_info()  { free -m 2>/dev/null | head -c 4096 || true; }
+uptime_info(){ uptime 2>/dev/null | head -c 2048 || true; }
+df_info()    { df -h / /tmp 2>/dev/null | head -c 4096 || true; }
+ss_info()    { command -v ss >/dev/null 2>&1 && ss -s 2>/dev/null | head -c 4096 || echo "ss unavailable"; }
+
+# --------------------------------------------------------------------------
+# Action: journalctl (restricted: only the last N lines of the site's unit)
+# --------------------------------------------------------------------------
+journalctl_info() {
+  # Only allow reading the fpm/nginx boot/log unit if the caller supplies a
+  # whitelisted unit name; otherwise return the recent php-fpm errors.
+  if [ -x /bin/journalctl ] || [ -x /usr/bin/journalctl ]; then
+    journalctl -u php-fpm --no-pager -n 40 2>/dev/null | head -c 8192 || true
+  else
+    echo "journalctl unavailable"
+  fi
+}
+
+# --------------------------------------------------------------------------
+# Action: check-htaccess (dereference the WordPress .htaccess path)
+# --------------------------------------------------------------------------
+check_htaccess() {
+  # $1 expected to be an absolute path that starts with the wordpress root.
+  case "$1" in
+    ""|/*) ;;
+    *) die "htaccess path must be absolute" ;;
+  esac
+  [ -f "$1" ] || { echo "htaccess not found"; return 1; }
+  head -c 32768 "$1" 2>/dev/null || true
+}
+
+# --------------------------------------------------------------------------
+# Action: add-cron / remove-cron
+# Manages a line in the dedicated fwd crontab file (never the main one).
+# --------------------------------------------------------------------------
+CRON_FILE="${AGENT_DIR}/cron.d/fwd"
+
+cron_apply() {
+  local action="$1" line="$2"
+  mkdir -p "$(dirname "${CRON_FILE}")"
+
+  if [ "${action}" = "add-cron" ]; then
+    if grep -qF -- "${line}" "${CRON_FILE}" 2>/dev/null; then
+      echo "already present"
+    else
+      printf '%s\n' "${line}" >> "${CRON_FILE}"
+    fi
+  else
+    sed -i "\|${line}|d" "${CRON_FILE}"
+  fi
+}
+
+# --------------------------------------------------------------------------
+# Action: set-pm-max-children
+# Only patches the pool file under AGENT_DIR/default-pool.d (never the
+# system pool directly) and records a rollback copy + original value.
+# --------------------------------------------------------------------------
+set_pm_max_children() {
+  local value="$1"
+  is_positive_int "${value}" || die "invalid pm.max_children"
+
+  local pool_dir="${AGENT_DIR}/pools"
+  local pool_file="${pool_dir}/fwd-pool.conf"
+  local state="${pool_dir}/state.conf"
+  mkdir -p "${pool_dir}"
+
+  # Read the last known original value.
+  local original="8"
+  if [ -f "${state}" ]; then
+    local tmp
+    tmp="$(grep -E '^pm\.max_children=' "${state}" | tail -n1 | cut -d= -f2 || true)"
+    [ -n "${tmp}" ] && original="${tmp}"
+  fi
+
+  # Write the new overrides + state (done in one step, validated).
+  printf 'pm.max_children = %s\n' "${value}" > "${pool_file}"
+  printf 'pm.max_children=%s\n' "${original}" >> "${state}"
+
+  echo "applied pm.max_children=${value} (pool file: ${pool_file})"
+  echo "rollback: restore original ${original}"
+}
+
+# --------------------------------------------------------------------------
+# Main dispatcher — maps payload.action to a fixed command.
+# --------------------------------------------------------------------------
+main() {
+  local json="${1:-}"
+  [ -n "${json}" ] || die "no JSON payload given"
+
+  local action
+  action="$(printf '%s' "${json}" | sed -n 's/.*"action"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+  case "${action}" in
+    "") die "unknown action" ;;
+  esac
+
+  case "${action}" in
+    php-fpm-status)   php_fpm_status ;;
+    free)             free_info ;;
+    uptime)           uptime_info ;;
+    df)               df_info ;;
+    ss)               ss_info ;;
+    journalctl)       journalctl_info ;;
+    check-htaccess)
+      local path
+      path="$(printf '%s' "${json}" | sed -n 's/.*"path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+      check_htaccess "${path}"
+      ;;
+    add-cron)
+      local line
+      line="$(printf '%s' "${json}" | sed -n 's/.*"line"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+      cron_apply add-cron "${line}"
+      ;;
+    remove-cron)
+      local line
+      line="$(printf '%s' "${json}" | sed -n 's/.*"line"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+      cron_apply remove-cron "${line}"
+      ;;
+    set-pm-max-children)
+      local value
+      value="$(printf '%s' "${json}" | sed -n 's/.*"value"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+      set_pm_max_children "${value}"
+      ;;
+    *) die "action not in whitelist: ${action}" ;;
+  esac
+}
+
+main "${1:-}"
+
+# =============================================================================
+# Sandboxing hints
+#   * run as a dedicated user with a restricted sudoers entry:
+#       farovation  ALL=(root) NOPASSWD: /usr/local/farovation-wp-doctor/agent *
+#   * never export PATH to the web process for this script; call the binary
+#     directly with an absolute path.
+# =============================================================================

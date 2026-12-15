@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<ruleset name="Farovation-WP-Doctor">
+	<description>PHP_CodeSniffer ruleset for Farovation WP Doctor.</description>
+
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg value="ps"/>
+
+	<rule ref="WordPress-Extra"/>
+	<rule ref="WordPress-Docs"/>
+
+	<!-- Core rules except the auto-fix-looping / naming conflicts -->
+	<rule ref="WordPress-Core">
+		<!-- PSR-4 autoloading requires ClassName.php style file names,
+		     which directly conflicts with WP class-*.php conventions. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<!-- Long-array syntax is fine and keeps 7.4 compatibility friendly. -->
+		<exclude name="Generic.Arrays.DisallowLongArraySyntax"/>
+		<!-- Array alignment warnings are cosmetic; do not loop the fixer. -->
+		<exclude name="WordPress.Arrays.MultipleStatementAlignment"/>
+		<exclude name="Generic.Formatting.MultipleStatementAlignment"/>
+		<exclude name="WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound"/>
+		<exclude name="WordPress.Arrays.ArrayDeclarationSpacing.ArrayItemNoNewLine"/>
+		<exclude name="PEAR.Functions.FunctionCallSignature"/>
+		<exclude name="Generic.WhiteSpace.ScopeIndent"/>
+		<exclude name="Universal.Operators.DisallowShortTernary"/>
+		<exclude name="Universal.Operators.DisallowStandalonePostIncrementDecrement"/>
+	</rule>
+
+	<rule ref="Squiz.Commenting.FunctionComment.MissingParamTag">
+		<severity>0</severity>
+	</rule>
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+		<severity>0</severity>
+	</rule>
+	<rule ref="WordPress.DB.PreparedSQL.InterpolatedNotPrepared">
+		<severity>0</severity>
+	</rule>
+
+	<config name="minimum_supported_wp_version" value="6.4"/>
+
+	<exclude-pattern>vendor/*</exclude-pattern>
+	<exclude-pattern>tests/*</exclude-pattern>
+	<exclude-pattern>*.bootstrap.php</exclude-pattern>
+	<exclude-pattern>bin/agent</exclude-pattern>
+</ruleset>

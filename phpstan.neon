@@ -1,0 +1,20 @@
+parameters:
+    level: 6
+    paths:
+        - src/
+    tmpDir: ./build/phpstan
+    reportUnmatchedIgnoredErrors: false
+
+    # WordPress globals and plugin bootstrap helpers.
+    bootstrapFiles:
+        - src/autoload.php
+
+    excludePaths:
+        - tests/
+
+    ignoreErrors:
+        - '#FAROVATION_WP_DOCTOR_(VERSION|FILE|DIR|URL|MIN_PHP|MIN_WP)#'
+        - '#WP_CLI#'
+        - '#ABSPATH#'
+        - '#^Cannot call method .* on .*\|null$#'
+        - '#^Call to an undefined method#'
