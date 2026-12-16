@@ -48,7 +48,13 @@ final class Plugin {
 	 */
 	public function run(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
-		add_action( 'admin_menu', array( $this, 'register_admin' ) );
+
+		// Admin-post handlers must be registered at boot: admin-post.php never
+		// fires admin_menu, so they cannot be attached from inside that hook.
+		$menu = new Admin\Menu();
+		$menu->register_actions();
+		add_action( 'admin_menu', array( $menu, 'register' ) );
+
 		add_filter(
 			'cron_schedules',
 			static function ( $schedules ) {
@@ -81,22 +87,6 @@ final class Plugin {
 	 */
 	public function register_routes(): void {
 		( new Api\ReportController() )->register_routes();
-	}
-
-	/**
-	 * Register admin menu + admin-post handlers.
-	 *
-	 * @return void
-	 */
-	public function register_admin(): void {
-		$menu = new Admin\Menu();
-		// Register POST handlers here (not on admin_menu) so they work for
-		// admin-post.php requests, which never fire admin_menu.
-		$menu->register_actions();
-		if ( ! is_admin() ) {
-			return;
-		}
-		add_action( 'admin_menu', array( $menu, 'register' ) );
 	}
 
 	/**
