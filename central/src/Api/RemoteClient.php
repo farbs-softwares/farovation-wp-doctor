@@ -24,18 +24,20 @@ final class RemoteClient {
 	 * @return array{ok:bool,http_code?:int,error?:string,body?:array<string,mixed>}
 	 */
 	public function call( $site, string $action, int $target = 0 ): array {
-		$base = untrailingslashit( (string) $site->site_url );
-		$route = '/wp-json/fwd/v1/remote/' . $action;
+		$base  = untrailingslashit( (string) $site->site_url );
+		$route = '/fwd/v1/remote/' . $action;
 		if ( 0 !== $target ) {
 			$route .= '/' . (int) $target;
 		}
 
 		$ts    = (string) time();
 		$nonce = bin2hex( random_bytes( 12 ) );
+		// Sign the REST route exactly as WP_REST_Request::get_route() returns it
+		// (no /wp-json prefix), so the site can rebuild the same canonical string.
 		$canonical = $route . '|' . $ts . '|' . $nonce;
 		$sig   = hash_hmac( 'sha256', $canonical, (string) $site->api_key );
 
-		$url = $base . $route;
+		$url = $base . '/wp-json' . $route;
 
 		$response = wp_remote_post(
 			$url,
