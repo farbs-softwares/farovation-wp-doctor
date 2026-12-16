@@ -84,15 +84,19 @@ final class Plugin {
 	}
 
 	/**
-	 * Register admin menu.
+	 * Register admin menu + admin-post handlers.
 	 *
 	 * @return void
 	 */
 	public function register_admin(): void {
+		$menu = new Admin\Menu();
+		// Register POST handlers here (not on admin_menu) so they work for
+		// admin-post.php requests, which never fire admin_menu.
+		$menu->register_actions();
 		if ( ! is_admin() ) {
 			return;
 		}
-		( new Admin\Menu() )->register();
+		add_action( 'admin_menu', array( $menu, 'register' ) );
 	}
 
 	/**

@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 final class Menu {
 
 	/**
-	 * Register menu.
+	 * Register menu pages (called on admin_menu).
 	 *
 	 * @return void
 	 */
@@ -45,6 +45,15 @@ final class Menu {
 			'fwd-central-site',
 			array( $this, 'render_site' )
 		);
+	}
+
+	/**
+	 * Register admin-post action handlers. Must be called outside admin_menu
+	 * because admin-post.php never fires admin_menu.
+	 *
+	 * @return void
+	 */
+	public function register_actions(): void {
 		add_action( 'admin_post_fwd_central_command', array( $this, 'handle_command' ) );
 		add_action( 'admin_post_fwd_central_add_site', array( $this, 'handle_add_site' ) );
 	}

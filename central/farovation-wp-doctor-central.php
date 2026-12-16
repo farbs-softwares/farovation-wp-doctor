@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Farovation WP Doctor Central
  * Description:       Central dashboard for Farovation WP Doctor: receives signed site reports, tracks per-site health history, sends aggregated emails and can trigger scans/fixes/rollbacks remotely.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Farovation
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FWD_CENTRAL_VERSION', '1.0.1' );
+define( 'FWD_CENTRAL_VERSION', '1.0.2' );
 define( 'FWD_CENTRAL_FILE', __FILE__ );
 define( 'FWD_CENTRAL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FWD_CENTRAL_URL', plugin_dir_url( __FILE__ ) );
