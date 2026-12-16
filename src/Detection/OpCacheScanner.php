@@ -61,13 +61,17 @@ final class OpCacheScanner implements Scanner {
 		$stats   = isset( $status['opcache_statistics'] ) ? $status['opcache_statistics'] : array();
 		$conf    = function_exists( 'opcache_get_configuration' ) ? opcache_get_configuration() : array();
 
-		$capacity_bytes = isset( $conf['directives']['opcache.memory_consumption'] )
-			? (int) $conf['directives']['opcache.memory_consumption'] * 1048576
-			: 0;
-
 		$used_bytes = (int) ( $memory['used_memory'] ?? 0 );
 		$free_bytes = (int) ( $memory['free_memory'] ?? 0 );
 		$wasted     = (int) ( $memory['wasted_memory'] ?? 0 );
+
+		// The shared segment capacity is the sum of its three regions. This is
+		// reliable regardless of the unit returned by opcache_get_configuration()
+		// (the directive is reported in bytes, not megabytes).
+		$capacity_bytes = $used_bytes + $free_bytes + $wasted;
+		if ( $capacity_bytes <= 0 && isset( $conf['directives']['opcache.memory_consumption'] ) ) {
+			$capacity_bytes = (int) $conf['directives']['opcache.memory_consumption'];
+		}
 
 		$hits = (int) ( $stats['hits'] ?? 0 );
 		$miss = (int) ( $stats['misses'] ?? 0 );
@@ -102,7 +106,7 @@ final class OpCacheScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'opcache/memory_saturation',
 				'critical',
-				array( 'free_percent' => $free_percent ),
+				array( 'state' => 'saturated' ),
 				__( 'OPcache memory is nearly exhausted', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: 1: free percent, 2: wasted bytes. */
@@ -119,10 +123,10 @@ final class OpCacheScanner implements Scanner {
 					'hit_rate'   => $hit_rate,
 				),
 				array(
-					'action' => 'opcache.increase-memory',
-					'risk'   => 'medium',
-					'fix' => 'opcache-increase',
-					'note'   => __( 'Requires server admin confirmation; no PHP setting is changed from WordPress.', 'farovation-wp-doctor' ),
+					'action' => 'opcache.reclaim-and-trim',
+					'risk'   => 'low',
+					'fix'    => 'opcache-increase',
+					'note'   => __( 'No extra RAM required: restart PHP to reclaim the segment, then reduce the number of PHP files loaded per request. Raising memory is only the last option.', 'farovation-wp-doctor' ),
 				)
 			);
 		}
@@ -132,7 +136,7 @@ final class OpCacheScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'opcache/low_hit_rate',
 				'high',
-				array( 'hit_rate' => $hit_rate ),
+				array( 'state' => 'low-hit-rate' ),
 				__( 'OPcache hit rate is below 70 percent', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: 1: hit rate. */
@@ -141,9 +145,10 @@ final class OpCacheScanner implements Scanner {
 				),
 				array( 'hit_rate' => $hit_rate, 'hits' => $hits, 'misses' => $miss ),
 				array(
-					'action' => 'opcache.increase-memory',
+					'action' => 'opcache.tune-and-trim',
 					'risk'   => 'low',
-					'fix' => 'opcache-increase',
+					'fix'    => 'opcache-increase',
+					'note'   => __( 'Tune OPcache without adding memory: stop file churn (validate_timestamps=0 on production), restart PHP to clear wasted entries, and trim unused plugins/themes.', 'farovation-wp-doctor' ),
 				)
 			);
 		}
@@ -160,7 +165,7 @@ final class OpCacheScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'opcache/rising_misses',
 				'medium',
-				array( 'delta_misses' => $delta_misses ),
+				array( 'state' => 'rising-misses' ),
 				__( 'OPcache misses are rising quickly', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of new misses. */
@@ -169,8 +174,9 @@ final class OpCacheScanner implements Scanner {
 				),
 				array( 'new_misses' => $delta_misses, 'total_misses' => $miss ),
 				array(
-					'action' => 'opcache.investigate-miss-source',
+					'action' => 'opcache.stop-file-churn',
 					'risk'   => 'low',
+					'fix'    => 'opcache-increase',
 					'note'   => __( 'Frequently rebuilt content (auto-updates, deploy pipelines) can cause this.', 'farovation-wp-doctor' ),
 				)
 			);
@@ -200,7 +206,7 @@ final class OpCacheScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'opcache/oom_restart',
 				'critical',
-				array( 'oom_restarts' => $delta_oom ),
+				array( 'state' => 'oom-restart' ),
 				__( 'OPcache was restarted out-of-memory', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of restarts. */
@@ -209,16 +215,17 @@ final class OpCacheScanner implements Scanner {
 				),
 				array( 'oom_restarts_new' => $delta_oom ),
 				array(
-					'action' => 'opcache.increase-memory',
-					'risk'   => 'medium',
-					'fix' => 'opcache-increase',
+					'action' => 'opcache.reclaim-and-trim',
+					'risk'   => 'low',
+					'fix'    => 'opcache-increase',
+					'note'   => __( 'Reduce the number of loaded PHP files first; memory increase is only the last resort.', 'farovation-wp-doctor' ),
 				)
 			);
 		} elseif ( $delta > 0 ) {
 			$findings[] = new ScanFinding(
 				'opcache/unexpected_restart',
 				'low',
-				array( 'restarts' => $delta ),
+				array( 'state' => 'unexpected-restart' ),
 				__( 'OPcache restarted unexpectedly', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of restarts. */

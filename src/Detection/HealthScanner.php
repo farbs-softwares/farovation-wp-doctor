@@ -155,7 +155,7 @@ final class HealthScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'health/autoload_too_large',
 				'medium',
-				array( 'autoload_bytes' => (int) $length ),
+				array( 'state' => 'autoload-large' ),
 				__( 'wp_options autoload is bloated', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: size in MB. */
@@ -196,14 +196,14 @@ final class HealthScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'health/too_many_revisions',
 				'low',
-				array( 'revision_count' => $revision_count ),
+				array( 'state' => 'many-revisions' ),
 				__( 'Large number of post revisions', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of revisions. */
 					__( 'There are %s post revisions in the database. Cleaning them frees storage and speeds up queries.', 'farovation-wp-doctor' ),
 					number_format_i18n( $revision_count )
 				),
-				array( 'revision_count' => $revision_count ),
+				array( 'state' => 'many-revisions' ),
 				array(
 					'action' => 'clean-revisions',
 					'risk'   => 'low',
@@ -244,7 +244,7 @@ final class HealthScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'health/expired_transients',
 				'medium',
-				array( 'expired_count' => $expired ),
+				array( 'state' => 'expired-transients' ),
 				__( 'Many expired transients are clogging wp_options', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: 1: count of expired transients. */
@@ -281,14 +281,14 @@ final class HealthScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'health/many_admin_users',
 				'low',
-				array( 'admin_count' => $admins ),
+				array( 'state' => 'many-admins' ),
 				__( 'Several administrator accounts exist', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of admin users. */
 					__( 'There are %s administrator accounts. Review them and remove access that is no longer needed.', 'farovation-wp-doctor' ),
 					number_format_i18n( $admins )
 				),
-				array( 'admin_count' => $admins ),
+				array( 'state' => 'many-admins' ),
 				array( 'action' => 'audit-admin-users', 'risk' => 'low' )
 			);
 		}

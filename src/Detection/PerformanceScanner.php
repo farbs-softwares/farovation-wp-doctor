@@ -99,7 +99,8 @@ final class PerformanceScanner implements Scanner {
 				array(
 					'action' => 'performance.optimize-route',
 					'risk'   => 'low',
-					'note'   => __( 'Profile the route with a local query monitor; check for uncached queries and heavy product loops.', 'farovation-wp-doctor' ),
+					'guide'  => 'slow-route',
+					'note'   => __( 'Reduce query count and add page/object caching — no extra server resources needed.', 'farovation-wp-doctor' ),
 				)
 			);
 		}

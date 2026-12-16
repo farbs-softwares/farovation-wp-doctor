@@ -4,6 +4,31 @@ All notable changes to this project are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] — 2026-12-16
+
+### Added
+
+- **Central connection test in Settings → Central reporting**: a "Save & test connection now" button sends a real signed report and shows the exact request URL, HTTP status, transport error and response body, plus targeted hints (wrong key, unknown site, REST route unreachable, redirect, firewall/SSL, clock skew).
+- **Central report logging**: every report attempt (success or failure) is written to `wp-content/uploads/fwd/logs/current.log` as "Central report accepted/failed" with URL, HTTP code, error and a short response excerpt (never the key or signature).
+- **Last result panel** in Settings showing the last attempt time/result/HTTP code/Site id.
+- **WP-CLI**: `wp fwd central-test [--format=json]` sends a report and prints the HTTP result.
+- Report try-order: `/wp-json/fwd-central/v1/reports`, then `?rest_route=/fwd-central/v1/reports` when the REST route returns 404/405; redirects are no longer followed on the signed POST (so a wrong http→https URL is reported instead of silently failing).
+
+### Changed
+
+- **Resource-neutral remedies** (no extra RAM/CPU required):
+  - OPcache findings now guide you through reclaiming the segment (restart PHP), trimming unused plugins/themes, `validate_timestamps=0` / `revalidate_freq`, and the disk spill `opcache.file_cache`; increasing `memory_consumption` is listed only as an optional last step.
+  - Slow routes now give concrete query-reduction, page-cache, autoload cleanup, `ads.txt` static file and bot-rate-limit steps based on the evidence (query count, route type).
+  - New guides for cron overdue events, `DISALLOW_FILE_EDIT`, duplicate RewriteEngine / .htaccess rules and WooCommerce HPOS.
+
+### Fixed
+
+- **False positive: normal 644/755 files flagged as writable.** The permission check used wrong hex masks (group-read bit and sticky bit instead of group-write). Now only group-writable (0020) or world-writable (0002) files/directories are reported — 640/644 `wp-config.php`, 644 `.htaccess` and 755 `wp-admin` on DirectAdmin/cPanel are no longer flagged.
+- **False positive: cron events < 5 minutes overdue** no longer raise "Cron events are running late" (grace period filterable via `fwd_cron_overdue_grace`).
+- **OPcache capacity unit bug**: `opcache.memory_consumption` is already returned in bytes, so capacity was inflated ×1,048,576 (128 MB shown as 128 TB). Capacity is now derived from used+free+wasted.
+- **Duplicate events on every scan**: fingerprints of metric-like findings (hit rate, free %, misses delta, overdue count/timestamp, transient/revision/autoload/admin counts, WooCommerce queue/pending/order sizes) no longer include the changing measurement, so the same issue updates one row and increments Hits instead of creating new rows.
+- `FilePermissionsFix` now stores the original modes in rollback data so Rollback actually restores them; it no longer targets safe 644 files.
+
 ## [1.0.4] — 2026-12-16
 
 ### Fixed

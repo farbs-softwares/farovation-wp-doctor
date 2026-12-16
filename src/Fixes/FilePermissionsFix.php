@@ -79,8 +79,10 @@ final class FilePermissionsFix implements Fix {
 			if ( false === $perms ) {
 				continue;
 			}
-			$is_writable = (bool) ( $perms & 0x0002 || $perms & 0x0020 || $perms & 0x0200 );
-			if ( $is_writable ) {
+			// Group-writable (0020) or world-writable (0002) only; 640/644 is
+			// already safe and is not touched.
+			$insecure = (bool) ( ( $perms & 0x0010 ) || ( $perms & 0x0002 ) );
+			if ( $insecure ) {
 				$writable[] = array( 'path' => $file, 'mode' => $perms & 0777 );
 			}
 		}
@@ -134,11 +136,19 @@ final class FilePermissionsFix implements Fix {
 			return FixResult::failed( __( 'chmod failed for every target.', 'farovation-wp-doctor' ) );
 		}
 
-		return FixResult::ok( sprintf(
-			/* translators: %s: number of files changed. */
-			__( 'Restricted permissions on %s file(s).', 'farovation-wp-doctor' ),
-			number_format_i18n( count( $changed ) )
-		) )->details_with_backup( '', count( $changed ) );
+		return new FixResult(
+			FixResult::OK,
+			sprintf(
+				/* translators: %s: number of files changed. */
+				__( 'Restricted permissions on %s file(s).', 'farovation-wp-doctor' ),
+				number_format_i18n( count( $changed ) )
+			),
+			array(
+				'targets'     => $changed,
+				'backup_path' => '',
+				'affected'    => count( $changed ),
+			)
+		);
 	}
 
 	/**

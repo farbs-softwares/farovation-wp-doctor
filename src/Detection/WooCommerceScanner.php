@@ -124,7 +124,7 @@ final class WooCommerceScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'woocommerce/action_scheduler_failures',
 				'high',
-				array( 'failed_count' => $failed ),
+				array( 'state' => 'as-failures' ),
 				__( 'Action Scheduler has many failed tasks', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of failed actions. */
@@ -144,7 +144,7 @@ final class WooCommerceScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'woocommerce/action_scheduler_backlog',
 				'high',
-				array( 'pending_count' => $pending ),
+				array( 'state' => 'as-backlog' ),
 				__( 'Action Scheduler backlog is growing', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of pending actions. */
@@ -170,7 +170,7 @@ final class WooCommerceScanner implements Scanner {
 				$findings[] = new ScanFinding(
 					'woocommerce/action_scheduler_stuck',
 					'critical',
-					array( 'oldest_pending' => (string) $oldest_pending ),
+					array( 'state' => 'as-stuck' ),
 					__( 'Action Scheduler queue is stuck', 'farovation-wp-doctor' ),
 					sprintf(
 						/* translators: %s: hours. */
@@ -249,7 +249,7 @@ final class WooCommerceScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'woocommerce/many_pending_orders',
 				'medium',
-				array( 'pending_orders' => $pending ),
+				array( 'state' => 'pending-orders' ),
 				__( 'Large number of pending (unpaid) orders', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of pending orders. */
@@ -278,6 +278,7 @@ final class WooCommerceScanner implements Scanner {
 			array(
 				'action' => 'consider-hpos',
 				'risk'   => 'medium',
+				'guide'  => 'woocommerce-hpos',
 				'note'   => __( 'HPOS migration must be tested with every payment plugin before switching.', 'farovation-wp-doctor' ),
 			)
 		);
@@ -316,7 +317,7 @@ final class WooCommerceScanner implements Scanner {
 			new ScanFinding(
 				'woocommerce/large_order_data',
 				'medium',
-				array( 'order_data_bytes' => $size ),
+				array( 'state' => 'large-order-data' ),
 				__( 'Order data is very large', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: size in MB. */
@@ -368,7 +369,7 @@ final class WooCommerceScanner implements Scanner {
 				new ScanFinding(
 					'woocommerce/payment_gateways_ok',
 					'info',
-					array( 'enabled_gateways' => $available ),
+					array( 'state' => 'gateways-ok' ),
 					__( 'Payment gateways are active', 'farovation-wp-doctor' ),
 					sprintf(
 						/* translators: %s: number of active gateways. */
@@ -424,7 +425,7 @@ final class WooCommerceScanner implements Scanner {
 			new ScanFinding(
 				'woocommerce/webhooks_active',
 				'info',
-				array( 'active_webhooks' => count( $webhooks ) ),
+				array( 'state' => 'webhooks' ),
 				__( 'WooCommerce webhooks are configured', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: %s: number of active webhooks. */

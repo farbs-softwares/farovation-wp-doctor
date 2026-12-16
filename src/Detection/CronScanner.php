@@ -94,11 +94,14 @@ final class CronScanner implements Scanner {
 		}
 
 		$now       = time();
+		// A few minutes of lateness is normal for WP-Cron (it fires on traffic
+		// and on the next request). Only flag events that are clearly stuck.
+		$grace     = (int) apply_filters( 'fwd_cron_overdue_grace', 5 * MINUTE_IN_SECONDS );
 		$overdue   = 0;
 		$oldest_ts = 0;
 
 		foreach ( $cron as $timestamp => $jobs ) {
-			if ( (int) $timestamp < $now ) {
+			if ( (int) $timestamp < ( $now - $grace ) ) {
 				$overdue++;
 				if ( 0 === $oldest_ts || $timestamp < $oldest_ts ) {
 					$oldest_ts = (int) $timestamp;
@@ -118,7 +121,7 @@ final class CronScanner implements Scanner {
 			$findings[] = new ScanFinding(
 				'cron/overdue_events',
 				$severity,
-				array( 'overdue' => $overdue, 'oldest' => $oldest_ts ),
+				array( 'state' => 'overdue' ),
 				__( 'Cron events are running late', 'farovation-wp-doctor' ),
 				sprintf(
 					/* translators: 1: number of overdue events, 2: minutes. */
@@ -129,7 +132,8 @@ final class CronScanner implements Scanner {
 				array( 'overdue' => $overdue, 'oldest_minutes' => $age_minutes ),
 				array(
 					'action' => 'cron.investigate-overdue',
-					'risk'   => 'medium',
+					'risk'   => 'low',
+					'guide'  => 'cron-overdue',
 					'tool'   => 'wp cron event list',
 				)
 			);
@@ -157,7 +161,7 @@ final class CronScanner implements Scanner {
 				new ScanFinding(
 					'cron/real_cron_stale',
 					'high',
-					array( 'last_real_cron' => $last_real ),
+					array( 'state' => 'stale' ),
 					__( 'OS-level cron has not run recently', 'farovation-wp-doctor' ),
 					__( 'The real scheduler that should trigger wp-cron.php has not reported in over two days.', 'farovation-wp-doctor' ),
 					array( 'last_real' => $last_real, 'age_hours' => round( ( time() - $last_real ) / HOUR_IN_SECONDS, 1 ) ),

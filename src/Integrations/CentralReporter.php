@@ -10,6 +10,7 @@ namespace Farovation\WpDoctor\Integrations;
 use Farovation\WpDoctor\Contracts\EventRepository;
 use Farovation\WpDoctor\Contracts\MetricsRepository;
 use Farovation\WpDoctor\Health\HealthScore;
+use Farovation\WpDoctor\Logging\Logger;
 use Farovation\WpDoctor\Support\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,6 +23,12 @@ defined( 'ABSPATH' ) || exit;
 final class CentralReporter {
 
 	const HMAC_TIME_TOLERANCE = 300; // 5 minutes.
+
+	/**
+	 * Option holding the outcome of the last report attempt (shown in the
+	 * Settings page and in `wp fwd central-test`).
+	 */
+	const LAST_RESULT_OPTION = 'fwd_central_last_result';
 
 	/**
 	 * Settings.
@@ -85,38 +92,154 @@ final class CentralReporter {
 	/**
 	 * Send a signed report now. Never blocks beyond the HTTP timeout.
 	 *
-	 * @return array{ok:bool,http_code?:int,error?:string}
+	 * Every attempt is logged (without secrets) to wp-content/uploads/fwd/logs
+	 * and the outcome is stored in the LAST_RESULT_OPTION for the Settings page.
+	 *
+	 * @return array{ok:bool,http_code:int,error:string,body:string,url:string,time:int,site_id:string}
 	 */
 	public function report(): array {
+		$started = time();
+		$agent   = 'Farovation-WP-Doctor/' . ( defined( 'FAROVATION_WP_DOCTOR_VERSION' ) ? FAROVATION_WP_DOCTOR_VERSION : '1.0.0' ) . '; ' . home_url();
+
 		if ( ! $this->enabled() ) {
-			return array( 'ok' => false, 'error' => 'Central reporting disabled.' );
+			$result = array(
+				'ok'        => false,
+				'http_code' => 0,
+				'error'     => __( 'Central reporting is disabled or the Central URL is empty. Enable it, fill the URL/Site id/Shared key and save first.', 'farovation-wp-doctor' ),
+				'body'      => '',
+				'url'       => '',
+				'time'      => $started,
+				'site_id'   => (string) $this->settings->get( 'central_site_id', '' ),
+			);
+			self::record_result( $result );
+			return $result;
 		}
 
 		$payload = $this->payload();
-		$url     = untrailingslashit( (string) $this->settings->get( 'central_url', '' ) ) . '/wp-json/fwd-central/v1/reports';
+		$base    = untrailingslashit( (string) $this->settings->get( 'central_url', '' ) );
 
-		$response = wp_remote_post(
-			$url,
-			array(
-				'timeout' => 10,
-				'headers' => array(
-					'Content-Type'       => 'application/json',
-					'X-FWD-Timestamp'    => (string) $payload['generated_at'],
-					'X-FWD-Nonce'        => $payload['nonce'],
-					'X-FWD-Signature'    => $this->sign( $payload ),
-				),
-				'body' => wp_json_encode( $payload ),
-			)
+		// Primary REST route, then the ?rest_route= form as a fallback for
+		// installs without pretty permalinks or with blocked /wp-json rewrites.
+		$urls = array(
+			$base . '/wp-json/fwd-central/v1/reports',
+			add_query_arg( 'rest_route', '/fwd-central/v1/reports', trailingslashit( $base ) ),
 		);
 
-		if ( is_wp_error( $response ) ) {
-			return array( 'ok' => false, 'error' => $response->get_error_message() );
+		$headers = array(
+			'Content-Type'    => 'application/json',
+			'Accept'          => 'application/json',
+			'User-Agent'      => $agent,
+			'X-FWD-Timestamp' => (string) $payload['generated_at'],
+			'X-FWD-Nonce'     => (string) $payload['nonce'],
+			'X-FWD-Signature' => $this->sign( $payload ),
+		);
+
+		$body = wp_json_encode( $payload );
+
+		$result = array(
+			'ok'        => false,
+			'http_code' => 0,
+			'error'     => '',
+			'body'      => '',
+			'url'       => '',
+			'time'      => $started,
+			'site_id'   => (string) $payload['site_id'],
+		);
+
+		foreach ( $urls as $index => $url ) {
+			$result['url'] = $url;
+
+			$response = wp_remote_post(
+				$url,
+				array(
+					'timeout'     => 15,
+					// A signed POST must never be re-sent as GET by a redirect:
+					// stop at the 3xx so we can report the final URL instead.
+					'redirection' => 0,
+					'headers'     => $headers,
+					'body'        => $body,
+				)
+			);
+
+			if ( is_wp_error( $response ) ) {
+				$result['error'] = $response->get_error_message();
+				$result['body']  = '';
+			} else {
+				$result['http_code'] = (int) wp_remote_retrieve_response_code( $response );
+				$result['body']      = self::excerpt( (string) wp_remote_retrieve_body( $response ) );
+				$result['error']     = '';
+				$result['ok']        = ( $result['http_code'] >= 200 && $result['http_code'] < 300 );
+
+				if ( $result['ok'] ) {
+					break;
+				}
+
+				// Retry only with the query-string route when the REST route
+				// itself was not resolved, otherwise keep the real error.
+				if ( 0 === $index && in_array( $result['http_code'], array( 404, 405 ), true ) ) {
+					continue;
+				}
+				break;
+			}
 		}
 
-		return array(
-			'ok'       => ( 200 <= (int) wp_remote_retrieve_response_code( $response ) && 300 > (int) wp_remote_retrieve_response_code( $response ) ),
-			'http_code' => (int) wp_remote_retrieve_response_code( $response ),
-		);
+		if ( $result['ok'] ) {
+			Logger::info(
+				'Central report accepted',
+				array(
+					'url'       => $result['url'],
+					'http_code' => $result['http_code'],
+					'site_id'   => $result['site_id'],
+				)
+			);
+		} else {
+			Logger::warning(
+				'Central report failed',
+				array(
+					'url'       => $result['url'],
+					'http_code' => $result['http_code'],
+					'error'     => $result['error'],
+					'body'      => $result['body'],
+					'site_id'   => $result['site_id'],
+				)
+			);
+		}
+
+		self::record_result( $result );
+
+		return $result;
+	}
+
+	/**
+	 * Last report attempt result (empty array when never attempted).
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function last_result(): array {
+		$result = get_option( self::LAST_RESULT_OPTION, array() );
+		return is_array( $result ) ? $result : array();
+	}
+
+	/**
+	 * Persist the result of an attempt.
+	 *
+	 * @param array<string,mixed> $result Result.
+	 * @return void
+	 */
+	private static function record_result( array $result ): void {
+		update_option( self::LAST_RESULT_OPTION, $result, false );
+	}
+
+	/**
+	 * Short plain-text excerpt of an HTTP response body.
+	 *
+	 * @param string $body Raw body.
+	 * @return string
+	 */
+	private static function excerpt( string $body ): string {
+		$body = wp_strip_all_tags( $body );
+		$body = trim( (string) preg_replace( '/\s+/', ' ', $body ) );
+		return mb_substr( $body, 0, 500 );
 	}
 
 	/**

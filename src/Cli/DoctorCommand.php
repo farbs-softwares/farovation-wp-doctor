@@ -13,7 +13,9 @@ use Farovation\WpDoctor\Detection\ScanManager;
 use Farovation\WpDoctor\Email\Notifier;
 use Farovation\WpDoctor\Fixes\FixManager;
 use Farovation\WpDoctor\Health\HealthScore;
+use Farovation\WpDoctor\Integrations\CentralReporter;
 use Farovation\WpDoctor\Security\Retention;
+use Farovation\WpDoctor\Support\Settings;
 
 defined( 'WP_CLI' ) || exit;
 
@@ -190,6 +192,35 @@ final class DoctorCommand {
 			'last_scan'    => get_option( 'fwd_last_scan', '' ),
 		);
 		$this->render( $data, $assoc_args );
+	}
+
+	/**
+	 * Send a signed report to the central install and print the HTTP result:
+	 * WP fwd central-test [--format=json]
+	 *
+	 * @param array<mixed> $args       Args.
+	 * @param array<mixed> $assoc_args Assoc args.
+	 * @return void
+	 */
+	public function central_test( $args, $assoc_args ) {
+		if ( ! self::$events || ! self::$metrics || ! self::$health ) {
+			\WP_CLI::error( 'Farovation WP Doctor is not initialized. Check the plugin is active.' );
+		}
+		$reporter = new CentralReporter( new Settings(), self::$events, self::$metrics, self::$health );
+		$result   = $reporter->report();
+
+		$this->render( $result, $assoc_args );
+
+		if ( ! empty( $result['ok'] ) ) {
+			\WP_CLI::success( 'Central accepted the report (HTTP ' . (int) $result['http_code'] . ').' );
+			return;
+		}
+		\WP_CLI::error( sprintf(
+			'Central report failed: HTTP %1$d %2$s %3$s',
+			(int) $result['http_code'],
+			(string) $result['error'],
+			(string) $result['body']
+		) );
 	}
 
 	/**

@@ -107,7 +107,8 @@ $rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persi
 				$rec      = is_array( $rec ) ? $rec : array();
 				$fix_id   = isset( $rec['fix'] ) ? (string) $rec['fix'] : '';
 				$has_fix  = '' !== $fix_id && $this->fixer->get( $fix_id );
-				$guide    = FixGuide::for( $fix_id, array_merge( (array) $evidence, array( 'event_id' => (int) $event->id ) ), $panel, $hosting_env );
+				$guide_id = ! empty( $rec['guide'] ) ? (string) $rec['guide'] : $fix_id;
+				$guide    = FixGuide::for( $guide_id, array_merge( (array) $evidence, array( 'event_id' => (int) $event->id ) ), $panel, $hosting_env );
 			?>
 				<tr id="fwd-<?php echo esc_attr( (string) $event->id ); ?>">
 					<td><?php echo esc_html( (string) $event->id ); ?></td>

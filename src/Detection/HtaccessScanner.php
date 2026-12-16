@@ -100,6 +100,7 @@ final class HtaccessScanner implements Scanner {
 					'action' => 'consolidate-htaccess',
 					'risk'   => 'medium',
 					'fix'    => 'htaccess-fix',
+					'guide'  => 'htaccess-consolidate',
 				)
 			);
 		}

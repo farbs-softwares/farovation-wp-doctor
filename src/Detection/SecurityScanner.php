@@ -120,23 +120,25 @@ final class SecurityScanner implements Scanner {
 			if ( false === $perms ) {
 				continue;
 			}
-			$readable_suffix = $perms & 0x0004 || $perms & 0x0002 || $perms & 0x0001;
-			$writable        = $perms & 0x0002 || $perms & 0x0020 || $perms & 0x0200;
-			$others_write    = (bool) ( $perms & 0x0002 );
+			// Only group-writable (octal 0020) or world-writable (octal 0002)
+			// is a risk. Owner-writable 640/644 is the normal, expected mode —
+			// especially on DirectAdmin/cPanel where PHP runs as the file owner.
+			$group_write = (bool) ( $perms & 0x0010 );
+			$world_write = (bool) ( $perms & 0x0002 );
 
-			if ( $writable || $others_write ) {
+			if ( $group_write || $world_write ) {
 				$findings[] = new ScanFinding(
 					'security/insecure_file_permissions',
 					'medium',
 					array( 'path' => wp_normalize_path( $path ) ),
 					sprintf(
 						/* translators: %s: file name. */
-						__( '%s is writable by the web server or world', 'farovation-wp-doctor' ),
+						__( '%s is writable by group or other users', 'farovation-wp-doctor' ),
 						$label
 					),
 					sprintf(
 						/* translators: 1: file name, 2: octal permissions. */
-						__( '%1$s has permissions %2$s. A compromise lets attackers inject code into core files.', 'farovation-wp-doctor' ),
+						__( '%1$s has permissions %2$s, so accounts other than the owner can modify it. Tighten it to 640 or 644.', 'farovation-wp-doctor' ),
 						$label,
 						decoct( $perms & 0777 )
 					),
@@ -151,7 +153,6 @@ final class SecurityScanner implements Scanner {
 					)
 				);
 			}
-			unset( $readable_suffix );
 		}
 
 		// Admin directory write permissions.
@@ -159,15 +160,19 @@ final class SecurityScanner implements Scanner {
 		if ( is_dir( $admin_dir ) ) {
 			$admin_perms = @fileperms( $admin_dir );
 			if ( false !== $admin_perms ) {
-				$admin_writable = (bool) ( ( $admin_perms & 0x0002 ) || ( $admin_perms & 0x0020 ) );
+				$admin_writable = (bool) ( ( $admin_perms & 0x0010 ) || ( $admin_perms & 0x0002 ) );
 				if ( $admin_writable ) {
 					$findings[] = new ScanFinding(
 						'security/writable_wp_admin',
 						'low',
 						array( 'dir' => 'wp-admin' ),
-						__( 'wp-admin directory is writable', 'farovation-wp-doctor' ),
-						__( 'The wp-admin directory should not be writable by the web server at runtime.', 'farovation-wp-doctor' ),
-						array( 'dir' => 'wp-admin' ),
+						__( 'wp-admin directory is writable by group or other users', 'farovation-wp-doctor' ),
+						sprintf(
+							/* translators: %s: octal permissions. */
+							__( 'The wp-admin directory has permissions %s. It should be 755 so only the owner can write to it.', 'farovation-wp-doctor' ),
+							decoct( $admin_perms & 0777 )
+						),
+						array( 'dir' => 'wp-admin', 'perms' => decoct( $admin_perms & 0777 ) ),
 						array( 'action' => 'restrict-file-permissions', 'risk' => 'low', 'fix' => 'file-permissions' )
 					);
 				}
@@ -326,7 +331,7 @@ final class SecurityScanner implements Scanner {
 				array(
 					'action' => 'define-DISALLOW_FILE_EDIT',
 					'risk'   => 'low',
-					'fix'    => 'no-auto-fix',
+					'guide'  => 'disable-file-edit',
 				)
 			),
 		);

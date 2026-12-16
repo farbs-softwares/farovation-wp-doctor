@@ -242,12 +242,21 @@ final class Menu {
 	 * @return void
 	 */
 	public function render_settings(): void {
-		// Handle save form (nonce verified inline).
-		if ( isset( $_POST['fwd_settings_save'] ) ) {
+		$central_test = null;
+		// Handle save form and the "Test connection" button (nonce verified here).
+		if ( isset( $_POST['fwd_settings_save'] ) || isset( $_POST['fwd_central_test'] ) ) {
 			check_admin_referer( 'fwd_settings_save' );
 			// Fields are sanitized in Settings::set via the controller; here we
 			// delegate to the admin controller handler.
 			$this->save_settings();
+		}
+		if ( isset( $_POST['fwd_central_test'] ) ) {
+			$central_test = ( new \Farovation\WpDoctor\Integrations\CentralReporter(
+				new \Farovation\WpDoctor\Support\Settings(),
+				$this->events,
+				$this->metrics,
+				$this->health
+			) )->report();
 		}
 		$settings = \Farovation\WpDoctor\Support\Settings::defaults();
 		$current  = get_option( 'fwd_settings', array() );

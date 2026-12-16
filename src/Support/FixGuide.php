@@ -121,21 +121,18 @@ final class FixGuide {
 					'title'    => __( 'Restrict sensitive file permissions', 'farovation-wp-doctor' ),
 					'who'      => __( 'Plugin auto-fix (low risk) or hosting file manager / shell user', 'farovation-wp-doctor' ),
 					'steps'    => array(
+						__( 'Only act when the permissions are wider than 640/644 (group/other write, e.g. 664, 666, 775). On DirectAdmin/cPanel where PHP runs as the file owner, 644 owned by your account is normal and safe — no change is needed.', 'farovation-wp-doctor' ),
 						$menu( 'filemanager' ),
-						$menu( 'permissions' ) . ' → set config and .htaccess to 644 (or 640).',
-						__( 'Keep wp-admin at 755 and wp-config.php at 644 or 640.', 'farovation-wp-doctor' ),
+						$menu( 'permissions' ) . ' → set wp-config.php to 640 (or 644) and .htaccess to 644.',
+						__( 'Keep directories such as wp-admin at 755 (owner write only).', 'farovation-wp-doctor' ),
 					),
 					'commands' => array(
-						'chmod 644 ' . $path( 'wp-config.php' ),
+						'chmod 640 ' . $path( 'wp-config.php' ),
 						'chmod 644 ' . $path( '.htaccess' ),
 						'chmod 755 ' . $path( 'wp-admin' ),
 					),
 					'risk'     => 'low',
-					'rollback' => sprintf(
-						/* translators: %s: octal mode. */
-						__( 'Original mode is stored; re-apply with chmod %s.', 'farovation-wp-doctor' ),
-						'0644'
-					),
+					'rollback' => __( 'The original mode is saved in the change record; restore it with chmod <old_mode> from the Fixes page or use Rollback.', 'farovation-wp-doctor' ),
 					'auto'     => true,
 				);
 
@@ -150,7 +147,7 @@ final class FixGuide {
 					'commands' => array(
 						sprintf(
 							/* translators: %s: control panel file manager menu path. */
-							__( '%s → edit .htaccess skills to add:', 'farovation-wp-doctor' ),
+							__( '%s → edit .htaccess and add:', 'farovation-wp-doctor' ),
 							$menu( 'filemanager' )
 						),
 						'<Files "xmlrpc.php">',
@@ -261,32 +258,163 @@ final class FixGuide {
 
 			case 'opcache-increase':
 				return array(
-					'title'    => __( 'Increase OPcache memory', 'farovation-wp-doctor' ),
-					'who'      => 'shared' === $env
-						? __( 'Shared hosting — host support only', 'farovation-wp-doctor' )
-						: __( 'Server admin', 'farovation-wp-doctor' ),
+					'title'    => __( 'Relieve OPcache pressure without adding RAM', 'farovation-wp-doctor' ),
+					'who'      => __( 'Site admin (free steps first); server admin only for the last step', 'farovation-wp-doctor' ),
 					'steps'    => array(
-						$server_remedy(
-							array( 'step' => __( 'Shared hosting: OPcache values cannot be edited per account. Open a support ticket requesting a higher opcache.memory_consumption / max_accelerated_files for your PHP version.', 'farovation-wp-doctor' ) ),
-							array(
-								'step' => sprintf(
-																/* translators: %s: control panel php settings menu path. */
-																__( 'Open %s.', 'farovation-wp-doctor' ),
-																$menu( 'php' )
-															),
-							)
-						),
-						'vps' === $env
-							? __( 'Raise opcache.memory_consumption and opcache.max_accelerated_files, then restart PHP-FPM.', 'farovation-wp-doctor' )
-							: __( 'After the host applies the change, run the scan again to confirm the numbers improved.', 'farovation-wp-doctor' ),
+						__( '1) Reclaim the full segment now: restart PHP (PHP-FPM) from the panel — this clears wasted entries and gives an immediate clean start with no extra resources.', 'farovation-wp-doctor' ),
+						__( '2) Reduce the number of PHP files that must fit in OPcache: deactivate and delete plugins/themes you do not use (each active plugin loads its PHP files on requests).', 'farovation-wp-doctor' ),
+						__( '3) Stop file churn so cached files are not recompiled: on production set opcache.validate_timestamps=0 (or opcache.revalidate_freq=60) and restart PHP only after deployments. Avoid deploy scripts that call opcache_reset() on every request.', 'farovation-wp-doctor' ),
+						__( '4) If disk space is available, enable the disk spill file cache (opcache.file_cache=/tmp/opcache). Evicted scripts are then read from disk instead of being recompiled — this raises the hit rate without more RAM.', 'farovation-wp-doctor' ),
+						__( '5) Only if the segment is still full after trimming: raise opcache.memory_consumption / opcache.max_accelerated_files. This is optional and not required for the steps above.', 'farovation-wp-doctor' ),
 					),
 					'commands' => 'vps' === $env ? array(
-						'opcache.memory_consumption = 256',
-						'opcache.max_accelerated_files = 20000',
+						'; php.ini production tuning — no extra memory required:',
+						'opcache.validate_timestamps = 0',
+						'opcache.revalidate_freq = 60',
+						'opcache.file_cache = /tmp/opcache',
+						'# then restart PHP-FPM to apply and reclaim the full segment:',
 						'sudo systemctl reload php-fpm',
 					) : array(),
 					'risk'     => 'low',
-					'rollback' => __( 'Restore the previous values from the php.ini backup.', 'farovation-wp-doctor' ),
+					'rollback' => __( 'Remove the added php.ini lines and restart PHP; nothing is changed inside WordPress.', 'farovation-wp-doctor' ),
+					'auto'     => false,
+				);
+
+			case 'slow-route':
+				$route   = (string) ( $evidence['route'] ?? '' );
+				$avg_ms  = (int) ( $evidence['avg_ms'] ?? 0 );
+				$queries = (int) ( $evidence['avg_queries'] ?? 0 );
+				$steps   = array();
+				$steps[] = sprintf(
+					/* translators: 1: average milliseconds, 2: queries, 3: route. */
+					__( 'Average %1$s ms with about %2$s database queries per request for %3$s. A high query count is fixed by reducing work — not by adding server resources.', 'farovation-wp-doctor' ),
+					number_format_i18n( $avg_ms ),
+					number_format_i18n( $queries ),
+					$route
+				);
+				if ( $queries >= 150 ) {
+					$steps[] = __( 'Reduce queries: open the page with Query Monitor (or the plugin Metrics page) and find which plugin/theme issues the hundreds of queries; disable or replace it, and enable a persistent object cache (Redis/Memcached on the same server) if it is available.', 'farovation-wp-doctor' );
+				}
+				$steps[] = __( 'Add page caching so most visits never run PHP/WordPress at all: use LiteSpeed Cache on LiteSpeed, or a disk page cache (WP Super Cache / W3 Total Cache) on Apache/Nginx. This uses the existing disk and is free.', 'farovation-wp-doctor' );
+				$steps[] = __( 'Trim wp_options autoload: expired transients and unused plugin options are loaded on every request. Run the clean-expired-transients fix and deactivate unused plugins.', 'farovation-wp-doctor' );
+				if ( preg_match( '#^/(SDK|wp-|xmlrpc|cgi-bin|\.env|wp-content/plugins)#i', $route ) ) {
+					$steps[] = sprintf(
+						/* translators: %s: route. */
+						__( '%s is not a normal store page — it is likely a bot/probe hitting WordPress directly. Do not throw resources at it: rate-limit or block bots (the plugin has a bot rate-limit .htaccess fix) and return early for unknown paths.', 'farovation-wp-doctor' ),
+						$route
+					);
+				}
+				if ( preg_match( '#(^|/)ads\.txt$#i', $route ) ) {
+					$steps[] = __( 'ads.txt should be a static file served by the web server, not generated by WordPress. Upload a plain ads.txt to the site root so it no longer runs PHP or queries the database.', 'farovation-wp-doctor' );
+				}
+				if ( preg_match( '#^/brand/|^/product-category/|^/shop/#', $route ) ) {
+					$steps[] = __( 'Brand/product archives: enable caching for term archives, lower posts_per_page or use a lighter product grid, and check that brand/product filters do not recalculate counts on every load.', 'farovation-wp-doctor' );
+				}
+				$steps[] = __( 'Re-run the scan after the change to confirm the average milliseconds dropped below the threshold.', 'farovation-wp-doctor' );
+				return array(
+					'title'    => __( 'Speed up a slow route without adding resources', 'farovation-wp-doctor' ),
+					'who'      => __( 'Site admin / store manager', 'farovation-wp-doctor' ),
+					'steps'    => $steps,
+					'commands' => array(),
+					'risk'     => 'low',
+					'rollback' => __( 'Deactivate the cache/optimization plugin you added to revert.', 'farovation-wp-doctor' ),
+					'auto'     => false,
+				);
+
+			case 'cron-overdue':
+				return array(
+					'title'    => __( 'Clear overdue WP-Cron events', 'farovation-wp-doctor' ),
+					'who'      => __( 'Site admin (free steps); server admin only if WP-Cron is disabled', 'farovation-wp-doctor' ),
+					'steps'    => array(
+						__( 'WP-Cron only runs when a visit arrives. Trigger it once by loading the site or by running "wp cron event run --due-now", then re-scan.', 'farovation-wp-doctor' ),
+						__( 'If events stay overdue: list them with "wp cron event list --fields=hook,next_run_relative,recurrence" and unschedule the hook that keeps failing or running long.', 'farovation-wp-doctor' ),
+						__( 'Long-running or fatally failing hooks (e.g. a backup plugin) block all other events. Disable that plugin temporarily or move it to a real cron job.', 'farovation-wp-doctor' ),
+						__( 'No extra resources are needed: this is usually a stuck hook, not a capacity problem.', 'farovation-wp-doctor' ),
+					),
+					'commands' => array(
+						'wp cron event run --due-now',
+						'wp cron event list --fields=hook,next_run_relative,recurrence',
+					),
+					'risk'     => 'low',
+					'rollback' => __( 'No change is made by the plugin; rescheduling the hook restores it.', 'farovation-wp-doctor' ),
+					'auto'     => false,
+				);
+
+			case 'disable-file-edit':
+				return array(
+					'title'    => __( 'Disable theme/plugin file editing from wp-admin', 'farovation-wp-doctor' ),
+					'who'      => __( 'Site admin — one line in wp-config.php', 'farovation-wp-doctor' ),
+					'steps'    => array(
+						__( 'Back up wp-config.php first (file manager copy).', 'farovation-wp-doctor' ),
+						sprintf(
+							/* translators: %s: control panel file manager menu path. */
+							__( 'Open %s.', 'farovation-wp-doctor' ),
+							$menu( 'filemanager' )
+						),
+						__( 'Add this line above "/* That\'s all, stop editing! */": define( \'DISALLOW_FILE_EDIT\', true );', 'farovation-wp-doctor' ),
+						__( 'The Appearance → Theme File Editor / Plugin File Editor menus disappear; files stay intact and can still be updated via the panel or SFTP.', 'farovation-wp-doctor' ),
+					),
+					'commands' => array(
+						"define( 'DISALLOW_FILE_EDIT', true );",
+						'wp config set DISALLOW_FILE_EDIT true --raw',
+					),
+					'risk'     => 'low',
+					'rollback' => __( 'Remove the line from wp-config.php (or run wp config delete DISALLOW_FILE_EDIT).', 'farovation-wp-doctor' ),
+					'auto'     => false,
+				);
+
+			case 'htaccess-consolidate':
+				return array(
+					'title'    => __( 'Consolidate duplicate RewriteEngine directives', 'farovation-wp-doctor' ),
+					'who'      => __( 'Site admin', 'farovation-wp-doctor' ),
+					'steps'    => array(
+						__( 'Back up .htaccess first (copy it in the file manager or use the cp command below).', 'farovation-wp-doctor' ),
+						sprintf(
+							/* translators: %s: control panel file manager menu path. */
+							__( 'Open .htaccess in %s and look at the "RewriteEngine On" lines. RewriteEngine is global for the directory — only one line is needed.', 'farovation-wp-doctor' ),
+							$menu( 'filemanager' )
+						),
+						__( 'Keep one "RewriteEngine On" at the top (inside the "# BEGIN WordPress" block if it is already there) and delete the duplicate lines. Do not delete RewriteCond/RewriteRule lines that belong to a plugin or cache rule set.', 'farovation-wp-doctor' ),
+						__( 'If a plugin block (LiteSpeed Cache, Really Simple SSL, Rank Math, security plugin) is re-adding the duplicate, turn off that plugin\'s "write to .htaccess" option instead of editing its block manually.', 'farovation-wp-doctor' ),
+						__( 'Reload the home page and a pretty permalink to confirm the site still works.', 'farovation-wp-doctor' ),
+					),
+					'commands' => array(
+						'cp ' . $path( '.htaccess' ) . ' ' . $path( '.htaccess.bak' ),
+					),
+					'risk'     => 'medium',
+					'rollback' => __( 'Restore .htaccess.bak from the file manager (copy it back to .htaccess).', 'farovation-wp-doctor' ),
+					'auto'     => false,
+				);
+
+			case 'htaccess-fix':
+				return array(
+					'title'    => __( 'Review and correct the flagged .htaccess rule', 'farovation-wp-doctor' ),
+					'who'      => __( 'Site admin', 'farovation-wp-doctor' ),
+					'steps'    => array(
+						__( 'Back up .htaccess first (copy it in the file manager).', 'farovation-wp-doctor' ),
+						__( 'Open .htaccess via the file manager and locate the rule named in the title/evidence.', 'farovation-wp-doctor' ),
+						__( 'Remove or correct the flagged rule, or disable the plugin option that wrote it (cache / redirect / security plugins). Never block partner routes (Torob, Emalls, payment) or the REST API used by them.', 'farovation-wp-doctor' ),
+						__( 'Reload a page and a product URL to verify the site still works.', 'farovation-wp-doctor' ),
+					),
+					'commands' => array(
+						'cp ' . $path( '.htaccess' ) . ' ' . $path( '.htaccess.bak' ),
+					),
+					'risk'     => 'medium',
+					'rollback' => __( 'Restore .htaccess.bak from the file manager.', 'farovation-wp-doctor' ),
+					'auto'     => false,
+				);
+
+			case 'woocommerce-hpos':
+				return array(
+					'title'    => __( 'WooCommerce order storage (HPOS)', 'farovation-wp-doctor' ),
+					'who'      => __( 'Site admin / store manager', 'farovation-wp-doctor' ),
+					'steps'    => array(
+						__( 'If HPOS is already active: nothing to do — this is an informational finding and does not need any resources.', 'farovation-wp-doctor' ),
+						__( 'If orders use the legacy post storage: this is optional. HPOS stores orders in dedicated tables and is faster, but migrate only after a full database backup and only when payment/subscription plugins declare HPOS compatibility (WooCommerce → Settings → Advanced → Features).', 'farovation-wp-doctor' ),
+					),
+					'commands' => array(),
+					'risk'     => 'medium',
+					'rollback' => __( 'Switch compatibility mode back from WooCommerce → Settings → Advanced → Features; orders remain in the legacy tables during sync.', 'farovation-wp-doctor' ),
 					'auto'     => false,
 				);
 		}
@@ -294,7 +422,10 @@ final class FixGuide {
 		return array(
 			'title'    => __( 'No guided auto-fix', 'farovation-wp-doctor' ),
 			'who'      => __( 'Site admin', 'farovation-wp-doctor' ),
-			'steps'    => array( __( 'Review the evidence and apply the recommended action manually.', 'farovation-wp-doctor' ) ),
+			'steps'    => array(
+				__( 'Review the evidence above and apply the recommended action manually.', 'farovation-wp-doctor' ),
+				__( 'Most findings can be fixed without adding server resources: clean up unused plugins/themes/data, enable page or object caching, and apply the configuration step shown in the evidence.', 'farovation-wp-doctor' ),
+			),
 			'commands' => array(),
 			'risk'     => isset( $evidence['risk'] ) ? (string) $evidence['risk'] : 'low',
 			'rollback' => __( 'Reversible in the Fixes page if the change went through the plugin.', 'farovation-wp-doctor' ),

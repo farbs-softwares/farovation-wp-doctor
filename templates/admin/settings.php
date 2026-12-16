@@ -10,6 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 $selected_severities = (array) ( $current['email_severity'] ?? array( 'critical', 'high' ) );
 $excluded            = (array) ( $current['bot_exclude_paths'] ?? array() );
+$central_test        = isset( $central_test ) && is_array( $central_test ) ? $central_test : null;
+$central_last        = \Farovation\WpDoctor\Integrations\CentralReporter::last_result();
+$central_shown       = $central_test ? $central_test : $central_last;
+$central_log         = \Farovation\WpDoctor\Logging\Logger::log_dir() . '/current.log';
 ?>
 <div class="wrap fwd-admin">
 	<h1><?php esc_html_e( 'Settings', 'farovation-wp-doctor' ); ?></h1>
@@ -186,6 +190,104 @@ $excluded            = (array) ( $current['bot_exclude_paths'] ?? array() );
 				<th scope="row"><?php esc_html_e( 'Allow remote actions', 'farovation-wp-doctor' ); ?></th>
 				<td>
 					<label><input type="checkbox" name="central_remote_actions" value="1" <?php checked( ! empty( $current['central_remote_actions'] ) ); ?> /> <?php esc_html_e( 'Let the central dashboard request scans / apply fixes / roll back (each command is signed and shows in this site’s Fixes history).', 'farovation-wp-doctor' ); ?></label>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Connection test', 'farovation-wp-doctor' ); ?></th>
+				<td>
+					<p>
+						<button type="submit" name="fwd_central_test" value="1" class="button button-secondary"><?php esc_html_e( 'Save & test connection now', 'farovation-wp-doctor' ); ?></button>
+					</p>
+					<p class="description"><?php esc_html_e( 'Sends a real signed report to the central install and shows the exact HTTP result here. Every attempt is written to the plugin log.', 'farovation-wp-doctor' ); ?></p>
+
+					<?php if ( $central_test ) : ?>
+						<?php if ( ! empty( $central_test['ok'] ) ) : ?>
+							<div class="notice notice-success inline" style="margin:8px 0"><p>
+								<strong><?php esc_html_e( 'Connection OK — the central install accepted the report (HTTP 200).', 'farovation-wp-doctor' ); ?></strong>
+							</p></div>
+						<?php else : ?>
+							<div class="notice notice-error inline" style="margin:8px 0"><p>
+								<strong><?php esc_html_e( 'Connection FAILED.', 'farovation-wp-doctor' ); ?></strong>
+							</p></div>
+						<?php endif; ?>
+					<?php endif; ?>
+
+					<?php if ( is_array( $central_shown ) && ! empty( $central_shown ) ) : ?>
+						<table class="widefat striped" style="max-width:900px;margin:8px 0">
+							<tbody>
+								<tr><th style="width:180px"><?php esc_html_e( 'Last attempt', 'farovation-wp-doctor' ); ?></th><td><?php echo esc_html( wp_date( 'Y-m-d H:i:s', (int) ( $central_shown['time'] ?? 0 ) ) ); ?></td></tr>
+								<tr><th><?php esc_html_e( 'Result', 'farovation-wp-doctor' ); ?></th><td>
+									<?php if ( ! empty( $central_shown['ok'] ) ) : ?>
+										<span style="color:#008a20;font-weight:600">OK</span>
+									<?php else : ?>
+										<span style="color:#d63638;font-weight:600">FAILED</span>
+									<?php endif; ?>
+								</td></tr>
+								<tr><th><?php esc_html_e( 'Request URL', 'farovation-wp-doctor' ); ?></th><td><code><?php echo esc_html( (string) ( $central_shown['url'] ?? '-' ) ); ?></code></td></tr>
+								<tr><th><?php esc_html_e( 'HTTP status', 'farovation-wp-doctor' ); ?></th><td><?php echo esc_html( (string) (int) ( $central_shown['http_code'] ?? 0 ) ); ?></td></tr>
+								<?php if ( ! empty( $central_shown['error'] ) ) : ?>
+									<tr><th><?php esc_html_e( 'Transport error', 'farovation-wp-doctor' ); ?></th><td><code><?php echo esc_html( (string) $central_shown['error'] ); ?></code></td></tr>
+								<?php endif; ?>
+								<?php if ( ! empty( $central_shown['body'] ) ) : ?>
+									<tr><th><?php esc_html_e( 'Response body', 'farovation-wp-doctor' ); ?></th><td><code style="white-space:pre-wrap;word-break:break-word"><?php echo esc_html( (string) $central_shown['body'] ); ?></code></td></tr>
+								<?php endif; ?>
+								<tr><th><?php esc_html_e( 'Site id sent', 'farovation-wp-doctor' ); ?></th><td><code><?php echo esc_html( (string) ( $central_shown['site_id'] ?? '' ) ); ?></code></td></tr>
+							</tbody>
+						</table>
+
+						<?php
+						$central_hints = array();
+						if ( empty( $central_shown['ok'] ) ) {
+							$code = (int) ( $central_shown['http_code'] ?? 0 );
+							$err  = (string) ( $central_shown['error'] ?? '' );
+							$body = (string) ( $central_shown['body'] ?? '' );
+
+							if ( in_array( $code, array( 301, 302, 307, 308 ), true ) ) {
+								$central_hints[] = __( 'The Central URL answers with a redirect. Use the final address (for example https://wp.farboyar.ir without an extra path) as the Central URL and save.', 'farovation-wp-doctor' );
+							} elseif ( 401 === $code || 403 === $code ) {
+								$central_hints[] = __( 'Authentication failed: the Shared site key here must be identical to the API key shown for this site in the central dashboard. Also make sure the Site id is the same as registered there.', 'farovation-wp-doctor' );
+							} elseif ( 404 === $code ) {
+								$central_hints[] = __( 'Not found: either this Site id is not registered on the central dashboard, or the central WordPress cannot serve /wp-json/ (permalink structure / security plugin). Compare the Site id with the central Sites list.', 'farovation-wp-doctor' );
+							} elseif ( 400 === $code ) {
+								$central_hints[] = __( 'The central install received the request but rejected its format. Update the central plugin to the latest version.', 'farovation-wp-doctor' );
+							} elseif ( $code >= 500 ) {
+								$central_hints[] = __( 'The central site returned a server error — check its PHP error log and that the central plugin is active.', 'farovation-wp-doctor' );
+							} elseif ( '' !== $err ) {
+								$central_hints[] = __( 'No HTTP response from the central URL: check the URL, DNS, firewall, SSL certificate, or that outbound HTTP requests from this server are allowed.', 'farovation-wp-doctor' );
+							}
+							if ( false !== stripos( $body, 'unknown_site' ) ) {
+								$central_hints[] = __( 'Central answered unknown_site: add the site in the central dashboard with this exact Site id and copy its generated API key into Shared site key here.', 'farovation-wp-doctor' );
+							}
+							if ( false !== stripos( $body, 'bad_signature' ) ) {
+								$central_hints[] = __( 'Central answered bad_signature: the Shared site key here does not match the API key of this site on the central dashboard (or the key field was empty). Re-copy the key from Site → API key.', 'farovation-wp-doctor' );
+							}
+							if ( false !== stripos( $body, 'stale' ) ) {
+								$central_hints[] = __( 'Central answered stale: the clock of this server differs from the central server by more than 5 minutes.', 'farovation-wp-doctor' );
+							}
+							if ( false !== stripos( $body, 'rest_no_route' ) || false !== stripos( $body, 'rest_cannot' ) ) {
+								$central_hints[] = __( 'The central site did not resolve the REST route: make sure the central plugin is active on the URL you entered and that its permalinks are not plain, or that no security plugin blocks /wp-json/.', 'farovation-wp-doctor' );
+							}
+						}
+						?>
+						<?php if ( ! empty( $central_hints ) ) : ?>
+							<div style="max-width:900px;margin:8px 0;padding:10px 12px;background:#fff8e5;border-left:4px solid #dba617">
+								<strong><?php esc_html_e( 'What to check:', 'farovation-wp-doctor' ); ?></strong>
+								<ul style="margin:6px 0 0 18px;list-style:disc">
+									<?php foreach ( $central_hints as $hint ) : ?>
+										<li><?php echo esc_html( $hint ); ?></li>
+									<?php endforeach; ?>
+								</ul>
+							</div>
+						<?php endif; ?>
+					<?php else : ?>
+						<p class="description"><?php esc_html_e( 'No report has been attempted yet.', 'farovation-wp-doctor' ); ?></p>
+					<?php endif; ?>
+
+					<p class="description">
+						<?php esc_html_e( 'Diagnostic log file:', 'farovation-wp-doctor' ); ?>
+						<code><?php echo esc_html( $central_log ); ?></code>
+						<?php esc_html_e( '— look for lines containing "Central report".', 'farovation-wp-doctor' ); ?>
+					</p>
 				</td>
 			</tr>
 		</table>
