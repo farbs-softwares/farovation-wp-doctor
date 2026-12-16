@@ -481,6 +481,7 @@ final class Plugin {
 		$this->release_lock( 'scan' );
 
 		update_option( 'fwd_last_scan', current_time( 'mysql' ), false );
+		$this->report_to_central();
 
 		wp_safe_redirect(
 			add_query_arg(
@@ -489,6 +490,18 @@ final class Plugin {
 			)
 		);
 		exit;
+	}
+
+	/**
+	 * Send the signed report to the central dashboard when enabled.
+	 *
+	 * @return void
+	 */
+	public function report_to_central(): void {
+		$central = $this->get( 'central' );
+		if ( $central && $central->enabled() ) {
+			$central->report();
+		}
 	}
 
 	/**
@@ -505,6 +518,7 @@ final class Plugin {
 		}
 		if ( $change_id > 0 ) {
 			$this->get( 'fixer' )->rollback( $change_id, 'Rolled back from admin UI.' );
+			$this->report_to_central();
 		}
 		wp_safe_redirect(
 			add_query_arg(
@@ -539,6 +553,10 @@ final class Plugin {
 		$extra = is_array( $rec ) && isset( $rec['path_prefix'] ) ? array( 'path_prefix' => (string) $rec['path_prefix'] ) : array();
 
 		$result = $this->get( 'fixer' )->apply( $auto, $event_id, $extra );
+
+		if ( $result->is_success() ) {
+			$this->report_to_central();
+		}
 
 		wp_safe_redirect(
 			add_query_arg(

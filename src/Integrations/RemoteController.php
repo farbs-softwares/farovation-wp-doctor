@@ -163,6 +163,7 @@ final class RemoteController {
 		$scanner = $this->get_scanner();
 		$result  = $scanner->run( array(), false );
 		update_option( 'fwd_last_scan', current_time( 'mysql' ), false );
+		$this->report_central();
 
 		return rest_ensure_response( array(
 			'scanned'   => $result['scanned'],
@@ -196,6 +197,10 @@ final class RemoteController {
 		$extra = is_array( $rec ) && isset( $rec['path_prefix'] ) ? array( 'path_prefix' => (string) $rec['path_prefix'] ) : array();
 		$result = $this->get_fixer()->apply( $fix_id, (int) $event->id, $extra + array( '_central_approved' => true ) );
 
+		if ( $result->is_success() ) {
+			$this->report_central();
+		}
+
 		return rest_ensure_response( array(
 			'status'  => $result->status(),
 			'message' => $result->message(),
@@ -211,10 +216,28 @@ final class RemoteController {
 	 */
 	public function rollback( $request ) {
 		$result = $this->get_fixer()->rollback( (int) $request['id'] );
+		if ( $result->is_success() ) {
+			$this->report_central();
+		}
 		return rest_ensure_response( array(
 			'status'  => $result->status(),
 			'message' => $result->message(),
 		) );
+	}
+
+	/**
+	 * Push a fresh signed report to the central dashboard (after state changes).
+	 *
+	 * @return void
+	 */
+	private function report_central(): void {
+		$events  = new \Farovation\WpDoctor\Database\EventRepository();
+		$metrics = new \Farovation\WpDoctor\Database\MetricsRepository();
+		$health  = new \Farovation\WpDoctor\Health\HealthScore( $events );
+		$central = new CentralReporter( $this->settings, $events, $metrics, $health );
+		if ( $central->enabled() ) {
+			$central->report();
+		}
 	}
 
 	/**
