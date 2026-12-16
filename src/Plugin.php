@@ -390,6 +390,10 @@ final class Plugin {
 			$this->get( 'notifier' )
 		);
 		$controller->register_routes();
+
+		// Remote-control endpoints used by a central dashboard.
+		$remote = new \Farovation\WpDoctor\Integrations\RemoteController( $this->get( 'settings' ) );
+		$remote->register_routes();
 	}
 
 	/**

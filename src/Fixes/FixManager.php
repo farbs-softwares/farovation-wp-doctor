@@ -163,7 +163,8 @@ final class FixManager {
 		}
 
 		$mode = (string) $this->settings->get( 'mode', 'monitor' );
-		if ( 'autofix' !== $mode ) {
+		$central_approved = ! empty( $extra['_central_approved'] );
+		if ( 'autofix' !== $mode && ! $central_approved ) {
 			return FixResult::skipped( __( 'Auto-fix mode is not enabled. Enable Auto Fix and retry.', 'farovation-wp-doctor' ) );
 		}
 

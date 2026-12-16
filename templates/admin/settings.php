@@ -175,6 +175,19 @@ $excluded            = (array) ( $current['bot_exclude_paths'] ?? array() );
 				<th scope="row"><label for="fwd-central-site"><?php esc_html_e( 'Site id', 'farovation-wp-doctor' ); ?></label></th>
 				<td><input type="text" name="central_site_id" id="fwd-central-site" class="regular-text" value="<?php echo esc_attr( (string) ( $current['central_site_id'] ?? '' ) ); ?>" /></td>
 			</tr>
+			<tr>
+				<th scope="row"><label for="fwd-central-key"><?php esc_html_e( 'Shared site key', 'farovation-wp-doctor' ); ?></label></th>
+				<td>
+					<input type="password" name="central_site_key" id="fwd-central-key" class="regular-text code" value="<?php echo esc_attr( (string) ( $current['central_site_key'] ?? '' ) ); ?>" autocomplete="off" />
+					<p class="description"><?php esc_html_e( 'Copy this key from the central dashboard (Site → Edit → API key). It signs reports and authenticates remote commands; never email it.', 'farovation-wp-doctor' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Allow remote actions', 'farovation-wp-doctor' ); ?></th>
+				<td>
+					<label><input type="checkbox" name="central_remote_actions" value="1" <?php checked( ! empty( $current['central_remote_actions'] ) ); ?> /> <?php esc_html_e( 'Let the central dashboard request scans / apply fixes / roll back (each command is signed and shows in this site’s Fixes history).', 'farovation-wp-doctor' ); ?></label>
+				</td>
+			</tr>
 		</table>
 
 		<h2><?php esc_html_e( 'Server agent', 'farovation-wp-doctor' ); ?></h2>

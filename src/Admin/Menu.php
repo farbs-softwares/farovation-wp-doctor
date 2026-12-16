@@ -292,7 +292,7 @@ final class Menu {
 			'sampling_rate', 'slow_request_ms', 'monitor_admin', 'metrics_retention_days', 'events_retention_days',
 			'bot_detection_enabled', 'bot_threshold_rpm', 'bot_threshold_pages',
 			'bot_exclude_paths', 'protect_torob', 'protect_emalls', 'add_real_cron',
-			'central_enabled', 'central_url', 'central_site_id',
+			'central_enabled', 'central_url', 'central_site_id', 'central_site_key', 'central_remote_actions',
 			'server_agent_enabled', 'server_agent_path',
 			'control_panel', 'hosting_env',
 		);

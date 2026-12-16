@@ -71,6 +71,8 @@ final class Settings {
 			'central_enabled'          => false,
 			'central_url'              => '',
 			'central_site_id'          => '',
+			'central_site_key'         => '',
+			'central_remote_actions'   => false,
 
 			// Server agent.
 			'server_agent_enabled'     => false,

@@ -133,6 +133,17 @@ final class CentralReporter {
 
 		$since = time() - DAY_IN_SECONDS;
 
+		$recent_events = array();
+		$open_events = $this->events->query( array( 'status' => 'open', 'limit' => 20 ) );
+		foreach ( $open_events as $ev ) {
+			$recent_events[] = array(
+				'id'       => (int) $ev->id,
+				'severity' => (string) $ev->severity,
+				'title'    => (string) $ev->title,
+				'type'     => (string) $ev->event_type,
+			);
+		}
+
 		return array(
 			'site_id'           => $site_id,
 			'site_url'          => home_url(),
@@ -146,6 +157,7 @@ final class CentralReporter {
 				'medium'   => $this->events->count_open( 'medium' ),
 				'total'    => $this->events->count_open(),
 			),
+			'recent_events'     => $recent_events,
 			'metrics_summary'   => array(
 				'requests_24h' => $this->metrics->count( $since ),
 				'expensive_routes' => array_slice(
@@ -173,13 +185,18 @@ final class CentralReporter {
 
 	/**
 	 * HMAC-SHA256 signature over a canonical JSON of the payload.
+	 * Uses the shared site key when configured; falls back to the site auth
+	 * salt for local-only setups.
 	 *
 	 * @param array<string,mixed> $payload Payload.
 	 * @return string
 	 */
 	private function sign( array $payload ): string {
-		$secret = wp_salt( 'auth' );
-		$body   = wp_json_encode( $payload, JSON_UNESCAPED_SLASHES );
+		$secret = (string) $this->settings->get( 'central_site_key', '' );
+		if ( '' === $secret ) {
+			$secret = wp_salt( 'auth' );
+		}
+		$body = wp_json_encode( $payload, JSON_UNESCAPED_SLASHES );
 		return hash_hmac( 'sha256', (string) $body . '|' . $payload['generated_at'] . '|' . $payload['nonce'], $secret );
 	}
 }
