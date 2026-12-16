@@ -10,6 +10,7 @@
 $root = dirname( __DIR__ );
 
 $exclude = array(
+	'/central',           // Separate plugin; ships as its own zip.
 	'/tests',
 	'/build',
 	'/vendor',
