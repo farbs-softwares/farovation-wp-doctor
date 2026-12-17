@@ -82,10 +82,10 @@ final class Settings {
 			'capability'               => 'manage_options',
 
 			// Hosting control panel (used to tailor remedy menus).
-			'control_panel'           => 'other', // cpanel|directadmin|other
+			'control_panel'           => 'other', // cpanel|directadmin|other.
 
 			// Hosting tier: shared (no shell/root) vs vps/dedicated.
-			'hosting_env'             => 'shared', // shared|vps
+			'hosting_env'             => 'shared', // shared|vps.
 		);
 	}
 
@@ -102,30 +102,43 @@ final class Settings {
 	}
 
 	/**
+	 * Cached migrate() state (skip the version check after the first call
+	 * of each request — all() runs on every get()).
+	 *
+	 * @var bool|null
+	 */
+	private static $migrated = null;
+
+	/**
+	 * One-time settings upgrade.
+	 *
+	 * @return void
+	 */
+	private function migrate(): void {
+		if ( null !== self::$migrated ) {
+			return;
+		}
+		self::$migrated = true;
+
+		$version = get_option( self::OPTION . '_version', '0' );
+		if ( version_compare( (string) $version, self::VERSION, '<' ) ) {
+			update_option( self::OPTION . '_version', self::VERSION, false );
+		}
+	}
+
+	/**
 	 * Get the whole merged settings array.
 	 *
 	 * @return array<string,mixed>
 	 */
 	public function all(): array {
+		$this->migrate();
+
 		$saved = get_option( self::OPTION, array() );
 		if ( ! is_array( $saved ) ) {
 			$saved = array();
 		}
-		return array_merge( self::defaults(), $saved, $this->migrate() );
-	}
-
-	/**
-	 * One-time settings upgrade (returns empty array normally).
-	 *
-	 * @return array<string,mixed>
-	 */
-	private function migrate(): array {
-		$version = get_option( self::OPTION . '_version', '0' );
-		if ( version_compare( (string) $version, self::VERSION, '>=' ) ) {
-			return array();
-		}
-		update_option( self::OPTION . '_version', self::VERSION, false );
-		return array();
+		return array_merge( self::defaults(), $saved );
 	}
 
 	/**
@@ -145,5 +158,6 @@ final class Settings {
 	public function reset(): void {
 		delete_option( self::OPTION );
 		delete_option( self::OPTION . '_version' );
+		self::$migrated = null;
 	}
 }

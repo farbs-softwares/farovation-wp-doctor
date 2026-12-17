@@ -31,13 +31,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<tr>
 					<td><code><?php echo esc_html( $service['label'] ); ?></code></td>
 					<td>
-						<?php foreach ( (array) $service['paths'] as $path ) : ?>
-							<code><?php echo esc_html( $path ); ?></code><br />
+						<?php foreach ( (array) $service['paths'] as $svc_path ) : ?>
+							<code><?php echo esc_html( $svc_path ); ?></code><br />
 						<?php endforeach; ?>
 					</td>
 					<td>
-						<?php foreach ( (array) $service['plugins'] as $plugin ) : ?>
-							<code><?php echo esc_html( $plugin ); ?></code><br />
+						<?php foreach ( (array) $service['plugins'] as $svc_plugin ) : ?>
+							<code><?php echo esc_html( $svc_plugin ); ?></code><br />
 						<?php endforeach; ?>
 					</td>
 					<td>
@@ -62,8 +62,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p><?php esc_html_e( 'No protected paths recorded. They are added automatically when a scan detects service traffic.', 'farovation-wp-doctor' ); ?></p>
 	<?php else : ?>
 		<ul class="fwd-path-list">
-			<?php foreach ( $protected as $path ) : ?>
-				<li><code><?php echo esc_html( $path ); ?></code></li>
+			<?php foreach ( $protected as $svc_path ) : ?>
+				<li><code><?php echo esc_html( $svc_path ); ?></code></li>
 			<?php endforeach; ?>
 		</ul>
 	<?php endif; ?>

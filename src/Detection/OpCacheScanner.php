@@ -160,8 +160,23 @@ final class OpCacheScanner implements Scanner {
 		}
 
 		$prev_missing = (int) ( $prev['misses'] ?? 0 );
+		$prev_hits    = (int) ( $prev['hits'] ?? 0 );
 		$delta_misses = $miss - $prev_missing;
-		if ( $delta_misses > 1000 ) {
+		$delta_hits   = $hits - $prev_hits;
+		$delta_total  = $delta_hits + $delta_misses;
+
+		// Compare the hit rate with the previous scan, not with process start:
+		// a long-running counter dilutes real regressions.
+		$prev_total = $prev_hits + $prev_missing;
+		$prev_rate  = $prev_total > 0 ? round( $prev_hits / $prev_total * 100, 1 ) : 100.0;
+
+		$miss_dominant = $delta_total > 0 && ( $delta_misses / $delta_total ) >= 0.5;
+		$rate_dropped  = $hit_rate < $prev_rate - 5.0;
+
+		// High miss growth is only meaningful when misses dominate the traffic
+		// mix (or the hit rate actually regressed); a busy site generates tens
+		// of thousands of misses in an hour without any problem.
+		if ( $delta_misses > 1000 && ( $miss_dominant || $rate_dropped ) ) {
 			$findings[] = new ScanFinding(
 				'opcache/rising_misses',
 				'medium',
@@ -172,7 +187,13 @@ final class OpCacheScanner implements Scanner {
 					__( '%s new OPcache misses since the last scan indicate either low memory or files changing constantly.', 'farovation-wp-doctor' ),
 					number_format_i18n( $delta_misses )
 				),
-				array( 'new_misses' => $delta_misses, 'total_misses' => $miss ),
+				array(
+					'new_misses'   => $delta_misses,
+					'new_hits'     => $delta_hits,
+					'total_misses' => $miss,
+					'hit_rate'     => $hit_rate,
+					'prev_rate'    => $prev_rate,
+				),
 				array(
 					'action' => 'opcache.stop-file-churn',
 					'risk'   => 'low',

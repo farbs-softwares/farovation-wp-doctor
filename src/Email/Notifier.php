@@ -36,6 +36,14 @@ final class Notifier {
 	private $email_state;
 
 	/**
+	 * Plain-text body queued for the in-flight message (attached via
+	 * phpmailer_init so HTML mail carries a multipart/alternative text part).
+	 *
+	 * @var string
+	 */
+	private $pending_text = '';
+
+	/**
 	 * Renderer.
 	 *
 	 * @var Renderer
@@ -111,12 +119,20 @@ final class Notifier {
 		$silence_minutes = (int) $this->settings->get( 'email_silence_minutes', 30 );
 		$fingerprint     = (string) ( $event['fingerprint'] ?? '' );
 
-		if ( ! $this->email_state->allow_send( $fingerprint, $severity, $silence_minutes * MINUTE_IN_SECONDS ) ) {
+		if ( ! $this->email_state->should_send( $fingerprint, $severity, $silence_minutes * MINUTE_IN_SECONDS ) ) {
 			return false; // Dedup within silence window.
 		}
 
 		$message = $this->renderer->alert( $this->compose_event( $event ) );
-		return $this->send( $message['subject'], $message['html'], $message['text'] );
+		$sent    = $this->send( $message['subject'], $message['html'], $message['text'] );
+
+		// Mark the fingerprint as sent only when wp_mail actually succeeded,
+		// so a failed critical alert can retry on the next cron run.
+		if ( $sent ) {
+			$this->email_state->mark_sent( $fingerprint, $severity );
+		}
+
+		return $sent;
 	}
 
 	/**
@@ -156,6 +172,16 @@ final class Notifier {
 	 */
 	private function compose_event( array $event ): array {
 		$recommendation = (array) ( $event['recommendation'] ?? array() );
+		$severity       = (string) ( $event['severity'] ?? 'medium' );
+
+		// Impact line per severity so recipients know what is at stake.
+		$impacts = array(
+			'critical' => __( 'Possible service disruption, 5xx errors, resource saturation or a security risk.', 'farovation-wp-doctor' ),
+			'high'     => __( 'Affects site speed or a business-critical flow.', 'farovation-wp-doctor' ),
+			'medium'   => __( 'Noticeable issue with limited effect.', 'farovation-wp-doctor' ),
+			'low'      => __( 'Optimization opportunity or preventive warning.', 'farovation-wp-doctor' ),
+			'info'     => __( 'Informational only, no action required.', 'farovation-wp-doctor' ),
+		);
 
 		$evidence = (array) ( $event['evidence'] ?? array() );
 		// NEVER include raw IP or raw user agent in email output: hashes only.
@@ -177,14 +203,14 @@ final class Notifier {
 		}
 
 		return array(
-			'severity'    => (string) ( $event['severity'] ?? 'medium' ),
+			'severity'    => $severity,
 			'title'       => (string) ( $event['title'] ?? '' ),
 			'detected_at' => current_time( 'mysql' ),
 			'evidence'    => $safe_evidence,
 			'cause'       => (string) ( $recommendation['note'] ?? $event['summary'] ?? '' ),
 			'route'       => (string) ( $evidence['route'] ?? '-' ),
 			'risk'        => (string) ( $recommendation['risk'] ?? '-' ),
-			'impact'      => current_time( 'c' ),
+			'impact'      => $impacts[ $severity ] ?? $impacts['info'],
 			'action'      => (string) ( $recommendation['action'] ?? '' ),
 			'fix_status'  => $fix_status,
 			'rollback'    => (string) ( $event['rollback_reference'] ?? '-' ),
@@ -217,7 +243,13 @@ final class Notifier {
 			$headers[] = 'From: ' . ( '' !== $fromname ? $fromname . ' ' : '' ) . '<' . $from . '>';
 		}
 
+		// Attach the plain-text alternative so mail clients that refuse HTML
+		// (and spam filters) see a readable text body.
+		$this->pending_text = $text;
+		add_action( 'phpmailer_init', array( $this, 'attach_plain_text_part' ) );
 		$ok = wp_mail( $to, $subject, $html, $headers );
+		remove_action( 'phpmailer_init', array( $this, 'attach_plain_text_part' ) );
+		$this->pending_text = '';
 
 		if ( ! $ok ) {
 			\Farovation\WpDoctor\Logging\Logger::error( 'Email send failed (wp_mail returned false)', array(
@@ -232,6 +264,18 @@ final class Notifier {
 		}
 
 		return $ok;
+	}
+
+	/**
+	 * Attach the queued plain-text body as the multipart/alternative part.
+	 *
+	 * @param \PHPMailer\PHPMailer\PHPMailer $phpmailer Mailer instance.
+	 * @return void
+	 */
+	public function attach_plain_text_part( $phpmailer ): void {
+		if ( $phpmailer instanceof \PHPMailer\PHPMailer\PHPMailer && '' !== $this->pending_text ) {
+			$phpmailer->AltBody = $this->pending_text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer API property.
+		}
 	}
 
 	/**

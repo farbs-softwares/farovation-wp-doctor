@@ -20,9 +20,7 @@ use Farovation\WpDoctor\Support\Settings;
 defined( 'WP_CLI' ) || exit;
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
-	\WP_CLI::add_command( 'fwd', new DoctorCommand(
-		null, null, null, null, null, null, null, null, null
-	) );
+	\WP_CLI::add_command( 'fwd', new DoctorCommand() );
 }
 
 /**
@@ -81,21 +79,9 @@ final class DoctorCommand {
 	private static $retention;
 
 	/**
-	 * Minimal constructor placeholder (services injected statically).
-	 *
-	 * @param mixed $scanner  Scanner.
-	 * @param mixed $fixer    Fixer.
-	 * @param mixed $events   Events.
-	 * @param mixed $metrics  Metrics.
-	 * @param mixed $health   Health.
-	 * @param mixed $notifier Notifier.
-	 * @param mixed $retention Retention.
-	 * @param mixed $scanmgr  Unused.
-	 * @param mixed $unused   Unused.
+	 * Constructor (services are injected statically via wire()).
 	 */
-	public function __construct( $scanner = null, $fixer = null, $events = null, $metrics = null, $health = null, $notifier = null, $retention = null, $scanmgr = null, $unused = null ) {
-		// Services are set via static setters from Plugin container.
-	}
+	public function __construct() {}
 
 	/**
 	 * Inject the running services (called by Plugin::register_cli()).

@@ -29,14 +29,14 @@ final class EmailState {
 	}
 
 	/**
-	 * Check / mark a fingerprint as sent at "now".
+	 * Check whether a fingerprint may be sent now (without marking it sent).
 	 *
-	 * @param string $fingerprint Event fingerprint.
-	 * @param string $severity    Severity for later comparison.
+	 * @param string $fingerprint     Event fingerprint.
+	 * @param string $severity        Severity for later comparison.
 	 * @param int    $silence_seconds Silence window.
 	 * @return bool True if sending is allowed (not recently sent, or severity rose).
 	 */
-	public function allow_send( string $fingerprint, string $severity, int $silence_seconds ): bool {
+	public function should_send( string $fingerprint, string $severity, int $silence_seconds ): bool {
 		$state = $this->state();
 		$last  = isset( $state['last'][ $fingerprint ] ) ? $state['last'][ $fingerprint ] : null;
 
@@ -52,6 +52,22 @@ final class EmailState {
 			}
 		}
 
+		return true;
+	}
+
+	/**
+	 * Check / mark a fingerprint as sent at "now".
+	 *
+	 * @param string $fingerprint Event fingerprint.
+	 * @param string $severity    Severity for later comparison.
+	 * @param int    $silence_seconds Silence window.
+	 * @return bool True if sending is allowed (not recently sent, or severity rose).
+	 */
+	public function allow_send( string $fingerprint, string $severity, int $silence_seconds ): bool {
+		if ( ! $this->should_send( $fingerprint, $severity, $silence_seconds ) ) {
+			return false;
+		}
+
 		$this->mark_sent( $fingerprint, $severity );
 		return true;
 	}
@@ -63,7 +79,7 @@ final class EmailState {
 	 * @param string $severity    Severity.
 	 * @return void
 	 */
-	private function mark_sent( string $fingerprint, string $severity ): void {
+	public function mark_sent( string $fingerprint, string $severity ): void {
 		$state = $this->state();
 		$state['last'][ $fingerprint ] = array(
 			'at'       => time(),

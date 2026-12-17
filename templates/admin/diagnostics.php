@@ -13,10 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $settings_array = get_option( 'fwd_settings', array() );
 $settings_array = is_array( $settings_array ) ? $settings_array : array();
-$mode           = isset( $settings_array['mode'] ) ? (string) $settings_array['mode'] : 'monitor';
+$c_mode         = isset( $settings_array['mode'] ) ? (string) $settings_array['mode'] : 'monitor';
 $panel          = isset( $settings_array['control_panel'] ) ? (string) $settings_array['control_panel'] : 'other';
 $hosting_env    = isset( $settings_array['hosting_env'] ) ? (string) $settings_array['hosting_env'] : 'shared';
-$is_autofix     = 'autofix' === $mode;
+$is_autofix     = 'autofix' === $c_mode;
 $notice_type = isset( $_GET['preview'] ) ? sanitize_key( wp_unslash( $_GET['preview'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $notice_msg  = isset( $_GET['msg'] ) ? sanitize_text_field( wp_unslash( $_GET['msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $fixed_status = isset( $_GET['fixed'] ) ? sanitize_key( wp_unslash( $_GET['fixed'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -36,11 +36,15 @@ $rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persi
 	<?php if ( 'ok' === $fixed_status ) : ?>
 		<div class="notice notice-success"><p><?php esc_html_e( 'Fix applied. See the Fixes page for the change record and rollback.', 'farovation-wp-doctor' ); ?></p></div>
 	<?php elseif ( '' !== $fixed_status ) : ?>
-		<div class="notice notice-warning"><p><?php echo esc_html( sprintf(
+		<div class="notice notice-warning"><p>
+		<?php
+		echo esc_html( sprintf(
 			/* translators: %s: fix status. */
 			__( 'Fix result: %s', 'farovation-wp-doctor' ),
 			$fixed_status
-		) ); ?></p></div>
+		) );
+		?>
+		</p></div>
 	<?php endif; ?>
 
 	<?php if ( '' !== $notice_type ) : ?>
@@ -50,11 +54,15 @@ $rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persi
 	<?php endif; ?>
 
 		<?php if ( 'ok' === $rescan_status ) : ?>
-			<div class="notice notice-success"><p><?php echo esc_html( sprintf(
+			<div class="notice notice-success"><p>
+			<?php
+			echo esc_html( sprintf(
 				/* translators: %s: number of findings. */
 				__( 'Re-scan finished. %s new/updated finding(s) recorded — verify the table below.', 'farovation-wp-doctor' ),
 				number_format_i18n( $rescan_persisted )
-			) ); ?></p></div>
+			) );
+			?>
+			</p></div>
 		<?php elseif ( 'busy' === $rescan_status ) : ?>
 			<div class="notice notice-warning"><p><?php esc_html_e( 'A scan is already running — wait a moment and refresh.', 'farovation-wp-doctor' ); ?></p></div>
 		<?php elseif ( 'error' === $rescan_status ) : ?>
@@ -72,8 +80,8 @@ $rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persi
 		<input type="hidden" name="page" value="fwd-diagnostics" />
 		<select name="severity">
 			<option value=""><?php esc_html_e( 'All severities', 'farovation-wp-doctor' ); ?></option>
-			<?php foreach ( \Farovation\WpDoctor\Support\Severity::all() as $s ) : ?>
-				<option value="<?php echo esc_attr( $s ); ?>" <?php selected( $filters['severity'], $s ); ?>><?php echo esc_html( $s ); ?></option>
+			<?php foreach ( \Farovation\WpDoctor\Support\Severity::all() as $sev ) : ?>
+				<option value="<?php echo esc_attr( $sev ); ?>" <?php selected( $filters['severity'], $sev ); ?>><?php echo esc_html( $sev ); ?></option>
 			<?php endforeach; ?>
 		</select>
 		<select name="status">
@@ -101,7 +109,8 @@ $rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persi
 			<?php if ( empty( $events ) ) : ?>
 				<tr><td colspan="8"><?php esc_html_e( 'No events match the filter.', 'farovation-wp-doctor' ); ?></td></tr>
 			<?php endif; ?>
-			<?php foreach ( $events as $event ) :
+			<?php
+			foreach ( $events as $event ) :
 				$evidence = json_decode( (string) $event->evidence_json, true );
 				$rec      = json_decode( (string) $event->recommendation_json, true );
 				$rec      = is_array( $rec ) ? $rec : array();
@@ -114,7 +123,11 @@ $rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persi
 					<td><?php echo esc_html( (string) $event->id ); ?></td>
 					<td><span class="fwd-badge fwd-sev-<?php echo esc_attr( $event->severity ); ?>"><?php echo esc_html( $event->severity ); ?></span></td>
 					<td><code><?php echo esc_html( $event->event_type ); ?></code></td>
-					<td><?php echo esc_html( $event->title ); ?><?php if ( (int) $event->id === $detail_id ) : ?> <span class="fwd-protected">↓</span><?php endif; ?></td>
+					<td><?php echo esc_html( $event->title ); ?>
+					<?php
+					if ( (int) $event->id === $detail_id ) :
+?>
+<span class="fwd-protected">↓</span><?php endif; ?></td>
 					<td><?php echo esc_html( $event->last_seen_at ); ?></td>
 					<td><?php echo esc_html( (string) $event->occurrence_count ); ?></td>
 					<td><?php echo esc_html( $event->status ); ?></td>
@@ -140,12 +153,14 @@ $rescan_persisted = isset( $_GET['persisted'] ) ? (int) wp_unslash( $_GET['persi
 
 								<?php if ( ! empty( $evidence ) ) : ?>
 									<p><strong><?php esc_html_e( 'Evidence:', 'farovation-wp-doctor' ); ?></strong>
-										<?php foreach ( $evidence as $k => $v ) :
+										<?php
+										foreach ( $evidence as $k => $v ) :
 											if ( in_array( $k, array( 'ip_hash', 'user_agent_hash' ), true ) ) {
 												continue;
 											}
 											echo esc_html( ucwords( str_replace( array( '_', '-' ), ' ', (string) $k ) ) ) . ': <code>' . esc_html( wp_json_encode( $v ) ) . '</code> ';
-										endforeach; ?>
+										endforeach;
+										?>
 									</p>
 								<?php endif; ?>
 

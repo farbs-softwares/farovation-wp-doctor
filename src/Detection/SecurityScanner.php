@@ -207,7 +207,7 @@ final class SecurityScanner implements Scanner {
 		$suspicious_patterns = array(
 			'base64_decode'      => array( 'base64_decode', 'base64_encode' ),
 			'exec/eval'          => array( 'eval(', 'shell_exec', 'passthru', 'system(' ),
-			'preg_replace_eval'  => array( '/e', 'assert(' ),
+			'assert_call'        => array( 'assert(' ),
 			'create_function'    => array( 'create_function' ),
 		);
 
@@ -316,10 +316,9 @@ final class SecurityScanner implements Scanner {
 		if ( defined( 'DISALLOW_FILE_EDIT' ) && DISALLOW_FILE_EDIT ) {
 			return array();
 		}
-		if ( function_exists( 'user_can_richedit' ) && ! current_user_can( 'edit_plugins' ) && ! is_admin() ) {
-			return array();
-		}
 
+		// This is a server-state check (the constant is undefined): report it
+		// from cron/CLI scans too, not only from admin-context requests.
 		return array(
 			new ScanFinding(
 				'security/file_edit_enabled',

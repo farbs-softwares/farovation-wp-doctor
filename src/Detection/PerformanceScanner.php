@@ -59,11 +59,16 @@ final class PerformanceScanner implements Scanner {
 			}
 
 			$samples = (int) $row->sample_count;
+
+			// Severity scales with both the overshoot and the sample count, so
+			// a single sampled request cannot fire a high/critical event.
 			$severity = 'medium';
 			if ( $avg >= $threshold * 3 && $samples >= 5 ) {
 				$severity = 'critical';
-			} elseif ( $avg >= $threshold * 2 ) {
+			} elseif ( $avg >= $threshold * 2 && $samples >= 2 ) {
 				$severity = 'high';
+			} elseif ( $samples < 2 ) {
+				$severity = 'low';
 			}
 
 			$findings[] = new ScanFinding(

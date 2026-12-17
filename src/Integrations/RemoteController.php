@@ -121,12 +121,12 @@ final class RemoteController {
 			return new \WP_Error( 'remote_stale', __( 'Request timestamp is outside the allowed window.', 'farovation-wp-doctor' ), array( 'status' => 401 ) );
 		}
 
-		// Replay guard.
+		// Replay guard: record the nonce only after the signature check so an
+		// unsigned flood of garbage requests cannot burn legitimate nonces.
 		$replay_key = 'fwd_rr_' . md5( $nonce );
 		if ( get_transient( $replay_key ) ) {
 			return new \WP_Error( 'remote_replay', __( 'Request nonce was already used.', 'farovation-wp-doctor' ), array( 'status' => 401 ) );
 		}
-		set_transient( $replay_key, 1, 10 * MINUTE_IN_SECONDS );
 
 		// Re-build the canonical string exactly like the central sender.
 		$route = '/' . ltrim( (string) $request->get_route(), '/' );
@@ -135,6 +135,8 @@ final class RemoteController {
 		if ( ! hash_equals( $expected, $sig ) ) {
 			return new \WP_Error( 'remote_bad_signature', __( 'Invalid signature.', 'farovation-wp-doctor' ), array( 'status' => 401 ) );
 		}
+
+		set_transient( $replay_key, 1, 10 * MINUTE_IN_SECONDS );
 
 		return true;
 	}
@@ -241,11 +243,19 @@ final class RemoteController {
 	}
 
 	/**
-	 * Build the scanner on demand (lazy to keep boot light).
+	 * Build the scanner on demand.
+	 *
+	 * Prefers the shared container so remote scans behave exactly like cron
+	 * scans; falls back to a local build when the container is not booted.
 	 *
 	 * @return \Farovation\WpDoctor\Detection\ScanManager
 	 */
 	private function get_scanner() {
+		$shared = \Farovation\WpDoctor\Plugin::instance()->get( 'scanner' );
+		if ( $shared instanceof \Farovation\WpDoctor\Detection\ScanManager ) {
+			return $shared;
+		}
+
 		$events = new \Farovation\WpDoctor\Database\EventRepository();
 		$metrics = new \Farovation\WpDoctor\Database\MetricsRepository();
 		$changes = new \Farovation\WpDoctor\Database\ChangeRepository();
@@ -265,11 +275,16 @@ final class RemoteController {
 	}
 
 	/**
-	 * Build the fixer on demand.
+	 * Build the fixer on demand (shared container first, local fallback).
 	 *
 	 * @return FixManager
 	 */
 	private function get_fixer() {
+		$shared = \Farovation\WpDoctor\Plugin::instance()->get( 'fixer' );
+		if ( $shared instanceof FixManager ) {
+			return $shared;
+		}
+
 		$events  = new \Farovation\WpDoctor\Database\EventRepository();
 		$changes = new \Farovation\WpDoctor\Database\ChangeRepository();
 		$fixer   = new FixManager( $this->settings, $changes, $events, new \Farovation\WpDoctor\Fixes\BackupManager() );

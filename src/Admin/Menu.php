@@ -275,23 +275,23 @@ final class Menu {
 	 * @param array<mixed>        $protected Protected paths.
 	 * @return bool
 	 */
-		public function service_path_detected( array $service, array $protected ): bool {
-			if ( empty( $service['paths'] ) ) {
+	public function service_path_detected( array $service, array $protected ): bool {
+		if ( empty( $service['paths'] ) ) {
+			return true;
+		}
+		foreach ( (array) $service['paths'] as $path ) {
+			if ( in_array( $path, $protected, true ) ) {
 				return true;
 			}
-			foreach ( (array) $service['paths'] as $path ) {
-				if ( in_array( $path, $protected, true ) ) {
-					return true;
-				}
-			}
-			return false;
 		}
+		return false;
+	}
 
-		/**
-		 * Persist sanitized settings from the settings form.
-		 *
-		 * @return void
-		 */
+	/**
+	 * Persist sanitized settings from the settings form.
+	 *
+	 * @return void
+	 */
 	private function save_settings(): void {
 		$allowed = array(
 			'mode', 'auto_fix_low_risk',
@@ -334,7 +334,28 @@ final class Menu {
 				: 'shared';
 		}
 
+		// Central URL: store an absolute http(s) URL without a trailing slash.
+		if ( isset( $values['central_url'] ) ) {
+			$raw_url = trim( (string) $values['central_url'] );
+			$url     = esc_url_raw( $raw_url, array( 'http', 'https' ) );
+			if ( '' === $url && '' !== $raw_url ) {
+				// No scheme given — assume https.
+				$url = esc_url_raw( 'https://' . $raw_url, array( 'http', 'https' ) );
+			}
+			$values['central_url'] = untrailingslashit( $url );
+		}
+
 		$settings = new \Farovation\WpDoctor\Support\Settings();
+
+		// Keep the daily report cron aligned with the configured send time.
+		if ( isset( $values['email_daily_time'] ) ) {
+			$old_time = (string) $settings->get( 'email_daily_time', '07:00' );
+			$new_time = (string) $values['email_daily_time'];
+			if ( $old_time !== $new_time && preg_match( '/^([01]?\d|2[0-3]):[0-5]\d$/', $new_time ) ) {
+				\Farovation\WpDoctor\Plugin::instance()->reschedule_daily_report( $new_time );
+			}
+		}
+
 		$settings->set( $values );
 
 		add_settings_error( 'fwd', 'saved', __( 'Settings saved.', 'farovation-wp-doctor' ), 'updated' );

@@ -72,13 +72,6 @@ final class Plugin {
 	 */
 	private $services = array();
 
-		/**
-		 * Admin menu instance.
-		 *
-		 * @var Menu|null
-		 */
-		private $menu;
-
 	/**
 	 * Singleton accessor.
 	 *
@@ -332,7 +325,13 @@ final class Plugin {
 	}
 
 	/**
-	 * Daily email report (time window checked inside).
+	 * Daily email report.
+	 *
+	 * The daily cron fires once per day at a fixed slot, so a narrow
+	 * time-window gate would silently miss the configured send time. Instead
+	 * the report is sent on the first run of the day (tracked by date) and
+	 * the schedule is re-pointed at the configured time whenever it changes
+	 * (see reschedule_daily_report()).
 	 *
 	 * @return void
 	 */
@@ -342,13 +341,9 @@ final class Plugin {
 			return;
 		}
 
-		// Honor configured send time within a 30-minute window.
-		$desired = (string) $settings->get( 'email_daily_time', '07:00' );
-		$parts   = explode( ':', $desired );
-		$minute  = (int) gmdate( 'G') * 60 + (int) gmdate( 'i' );
-		$target  = (int) ( $parts[0] ?? 7 ) * 60 + (int) ( $parts[1] ?? 0 );
-		if ( abs( $minute - $target ) > 30 ) {
-			return;
+		$today = current_time( 'Y-m-d' );
+		if ( (string) get_option( 'fwd_last_report_date', '' ) === $today ) {
+			return; // Already sent today.
 		}
 
 		if ( ! $this->acquire_lock( 'report' ) ) {
@@ -358,12 +353,33 @@ final class Plugin {
 			$sent = $this->get( 'notifier' )->send_daily( $this->get( 'report' )->sections() );
 			if ( $sent ) {
 				update_option( 'fwd_last_email', current_time( 'mysql' ), false );
+				update_option( 'fwd_last_report_date', $today, false );
 			}
 		} catch ( \Throwable $e ) {
 			Logger::error( 'Daily report failed', array( 'error' => $e->getMessage() ) );
 		} finally {
 			$this->release_lock( 'report' );
 		}
+	}
+
+	/**
+	 * Point the daily report cron at the configured site-local send time.
+	 *
+	 * @param string $time HH:MM in site-local time.
+	 * @return void
+	 */
+	public function reschedule_daily_report( string $time ): void {
+		$parts          = explode( ':', $time );
+		$target_minutes = (int) ( $parts[0] ?? 7 ) * 60 + (int) ( $parts[1] ?? 0 );
+		$now_minutes    = (int) current_time( 'G' ) * 60 + (int) current_time( 'i' );
+
+		$delta = $target_minutes - $now_minutes;
+		if ( $delta < 0 ) {
+			$delta += DAY_IN_SECONDS / MINUTE_IN_SECONDS; // Tomorrow.
+		}
+
+		wp_clear_scheduled_hook( self::SCHEDULE_REPORT );
+		wp_schedule_event( time() + $delta * MINUTE_IN_SECONDS, 'daily', self::SCHEDULE_REPORT );
 	}
 
 	/**
@@ -435,7 +451,6 @@ final class Plugin {
 			new ServiceScanner()
 		);
 		add_action( 'admin_menu', array( $menu, 'register' ) );
-		$this->menu = $menu;
 	}
 
 	/**

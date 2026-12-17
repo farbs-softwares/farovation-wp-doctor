@@ -88,10 +88,10 @@ $central_log         = \Farovation\WpDoctor\Logging\Logger::log_dir() . '/curren
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Immediate alert severities', 'farovation-wp-doctor' ); ?></th>
 				<td>
-					<?php foreach ( \Farovation\WpDoctor\Support\Severity::all() as $s ) : ?>
+					<?php foreach ( \Farovation\WpDoctor\Support\Severity::all() as $sev ) : ?>
 						<label style="display:inline-block;margin-right:14px">
-							<input type="checkbox" name="email_severity[]" value="<?php echo esc_attr( $s ); ?>" <?php checked( in_array( $s, $selected_severities, true ) ); ?> />
-							<?php echo esc_html( $s ); ?>
+							<input type="checkbox" name="email_severity[]" value="<?php echo esc_attr( $sev ); ?>" <?php checked( in_array( $sev, $selected_severities, true ) ); ?> />
+							<?php echo esc_html( $sev ); ?>
 						</label>
 					<?php endforeach; ?>
 				</td>
@@ -203,7 +203,7 @@ $central_log         = \Farovation\WpDoctor\Logging\Logger::log_dir() . '/curren
 					<?php if ( $central_test ) : ?>
 						<?php if ( ! empty( $central_test['ok'] ) ) : ?>
 							<div class="notice notice-success inline" style="margin:8px 0"><p>
-								<strong><?php esc_html_e( 'Connection OK — the central install accepted the report (HTTP 200).', 'farovation-wp-doctor' ); ?></strong>
+								<strong><?php echo esc_html( sprintf( /* translators: %d: HTTP status code returned by the central install. */ __( 'Connection OK — the central install accepted the report (HTTP %d).', 'farovation-wp-doctor' ), (int) ( $central_test['http_code'] ?? 200 ) ) ); ?></strong>
 							</p></div>
 						<?php else : ?>
 							<div class="notice notice-error inline" style="margin:8px 0"><p>
@@ -305,11 +305,15 @@ $central_log         = \Farovation\WpDoctor\Logging\Logger::log_dir() . '/curren
 		</table>
 
 		<?php if ( '' !== $last_test ) : ?>
-			<p class="description"><?php echo esc_html( sprintf(
+			<p class="description">
+			<?php
+			echo esc_html( sprintf(
 				/* translators: %s: last test time. */
 				__( 'Last test email sent at %s.', 'farovation-wp-doctor' ),
 				$last_test
-			) ); ?></p>
+			) );
+			?>
+			</p>
 		<?php endif; ?>
 
 		<?php submit_button( __( 'Save settings', 'farovation-wp-doctor' ), 'primary', 'fwd_settings_save' ); ?>

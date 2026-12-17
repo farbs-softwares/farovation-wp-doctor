@@ -86,7 +86,11 @@ final class CentralReporter {
 	public function enabled(): bool {
 		return (bool) $this->settings->get( 'central_enabled', false )
 			&& is_string( $this->settings->get( 'central_url', '' ) )
-			&& '' !== (string) $this->settings->get( 'central_url', '' );
+			&& '' !== (string) $this->settings->get( 'central_url', '' )
+			&& is_string( $this->settings->get( 'central_site_id', '' ) )
+			&& '' !== (string) $this->settings->get( 'central_site_id', '' )
+			&& is_string( $this->settings->get( 'central_site_key', '' ) )
+			&& '' !== (string) $this->settings->get( 'central_site_key', '' );
 	}
 
 	/**
@@ -102,10 +106,25 @@ final class CentralReporter {
 		$agent   = 'Farovation-WP-Doctor/' . ( defined( 'FAROVATION_WP_DOCTOR_VERSION' ) ? FAROVATION_WP_DOCTOR_VERSION : '1.0.0' ) . '; ' . home_url();
 
 		if ( ! $this->enabled() ) {
+			// Name every missing piece so misconfiguration is obvious.
+			$missing = array();
+			if ( ! $this->settings->get( 'central_enabled', false ) ) {
+				$missing[] = __( 'Central reporting is disabled', 'farovation-wp-doctor' );
+			}
+			if ( '' === (string) $this->settings->get( 'central_url', '' ) ) {
+				$missing[] = __( 'Central URL is empty', 'farovation-wp-doctor' );
+			}
+			if ( '' === (string) $this->settings->get( 'central_site_id', '' ) ) {
+				$missing[] = __( 'Site id is empty', 'farovation-wp-doctor' );
+			}
+			if ( '' === (string) $this->settings->get( 'central_site_key', '' ) ) {
+				$missing[] = __( 'Shared site key is empty', 'farovation-wp-doctor' );
+			}
+
 			$result = array(
 				'ok'        => false,
 				'http_code' => 0,
-				'error'     => __( 'Central reporting is disabled or the Central URL is empty. Enable it, fill the URL/Site id/Shared key and save first.', 'farovation-wp-doctor' ),
+				'error'     => implode( ' — ', $missing ) . '. ' . __( 'Enable central reporting and fill URL / Site id / Shared key, then save.', 'farovation-wp-doctor' ),
 				'body'      => '',
 				'url'       => '',
 				'time'      => $started,
@@ -223,10 +242,28 @@ final class CentralReporter {
 	/**
 	 * Persist the result of an attempt.
 	 *
+	 * Identical successful results are not rewritten, so an hourly reporting
+	 * schedule does not churn the options table; failures and recoveries are
+	 * always recorded.
+	 *
 	 * @param array<string,mixed> $result Result.
 	 * @return void
 	 */
 	private static function record_result( array $result ): void {
+		$prev = get_option( self::LAST_RESULT_OPTION, array() );
+		$now_ok = (bool) ( $result['ok'] ?? false );
+		if (
+			$now_ok
+			&& is_array( $prev )
+			&& (bool) ( $prev['ok'] ?? false )
+			&& isset( $prev['http_code'] )
+			&& (int) ( $result['http_code'] ?? 0 ) === (int) $prev['http_code']
+			&& isset( $prev['url'] )
+			&& (string) ( $result['url'] ?? '' ) === (string) $prev['url']
+		) {
+			return;
+		}
+
 		update_option( self::LAST_RESULT_OPTION, $result, false );
 	}
 
@@ -308,18 +345,14 @@ final class CentralReporter {
 
 	/**
 	 * HMAC-SHA256 signature over a canonical JSON of the payload.
-	 * Uses the shared site key when configured; falls back to the site auth
-	 * salt for local-only setups.
+	 * Uses the shared site key; enabled() guarantees it is set.
 	 *
 	 * @param array<string,mixed> $payload Payload.
 	 * @return string
 	 */
 	private function sign( array $payload ): string {
 		$secret = (string) $this->settings->get( 'central_site_key', '' );
-		if ( '' === $secret ) {
-			$secret = wp_salt( 'auth' );
-		}
-		$body = wp_json_encode( $payload, JSON_UNESCAPED_SLASHES );
+		$body   = wp_json_encode( $payload, JSON_UNESCAPED_SLASHES );
 		return hash_hmac( 'sha256', (string) $body . '|' . $payload['generated_at'] . '|' . $payload['nonce'], $secret );
 	}
 }
